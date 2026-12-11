@@ -55,6 +55,10 @@ a.item>div{min-width:0;overflow-wrap:anywhere}
 .sep{border-top:1px solid rgba(22,21,26,.09);margin:8px 0}
 .note{background:var(--gold-soft);border:1px solid rgba(184,145,47,.25);border-radius:14px;padding:11px 13px;margin:0 0 11px}
 .center{text-align:center}.muted{color:var(--muted);font-size:13px}
+button.news{display:flex;align-items:center;justify-content:center;gap:10px}
+button.news i{font-style:normal;font-size:13px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;display:grid;place-items:center;background:#17161b;color:var(--gold-hi)}
+.fresh{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(214,178,84,.28),var(--shadow)}
+.fresh small.dot{color:#8a6a12;font-weight:700}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0}
 #msg{position:fixed;left:16px;right:16px;bottom:18px;max-width:488px;margin:0 auto;background:#17161b;color:#fff;border-radius:14px;padding:13px 15px;z-index:9}
 </style>
@@ -72,6 +76,7 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const base=(()=>{let s=(typeof SERVIDOR==='string'?SERVIDOR:'').trim().replace(/\/+$/,'');return s&&!/^https?:\/\//.test(s)?'https://'+s:s})();
 let token=read('cliente-ficha'),data=read('cliente-datos'),offline=false,busy=false;
+let news=read('cliente-novedades')||[];
 const fdate=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let timer;
@@ -89,13 +94,14 @@ async function api(path,body,method){
   throw e;
  }finally{clearTimeout(t)}
 }
-function forget(){token=null;data=null;write('cliente-ficha',null);write('cliente-datos',null);location.hash=''}
+function forget(){token=null;data=null;news=[];write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);location.hash=''}
 async function refresh(loud){
  if(!token||busy)return;
  busy=true;
  try{
   const d=await api('/api/mis-datos');
   const same=data&&JSON.stringify(data)===JSON.stringify(d);
+  if(data&&!same){const ch=changes(data,d);if(ch.length){const now=new Date().toISOString();news=[...ch.map(t=>({t,d:now,r:false})),...news].slice(0,40);write('cliente-novedades',news)}}
   data=d;offline=false;write('cliente-datos',d);
   if(!same||loud)show();
   if(loud)say('Todo al día.');
@@ -106,15 +112,43 @@ async function refresh(loud){
  busy=false;
 }
 
-const wa=(text)=>{
- let d=String((data&&data.tienda.telefono)||'').replace(/\D/g,'');
- if(d.length===8)d='53'+d;
- return d?`<a class="btn gold" target="_blank" rel="noopener" href="https://wa.me/${d}?text=${encodeURIComponent(text)}">Escribir por WhatsApp</a>`:'';
-};
+/* abre WhatsApp directo; si no responde, usa el enlace web */
+const shopPhone=()=>{let d=String((data&&data.tienda.telefono)||'').replace(/\D/g,'');if(d.length===8)d='53'+d;return d};
+const wa=text=>shopPhone()?`<button class="gold" data-wa="${esc(text)}">Escribir por WhatsApp</button>`:'';
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-wa]');if(!b)return;
+ const d=shopPhone(),t=encodeURIComponent(b.dataset.wa);
+ let left=false;const mark=()=>{if(document.hidden)left=true};
+ document.addEventListener('visibilitychange',mark);
+ location.href=`whatsapp://send?phone=${d}&text=${t}`;
+ setTimeout(()=>{document.removeEventListener('visibilitychange',mark);if(!left&&!document.hidden)window.open(`https://api.whatsapp.com/send?phone=${d}&text=${t}`,'_blank','noopener')},1500);
+});
 const state=f=>f.estado!=='Pagada'&&f.estado!=='Cancelada'&&f.vence&&f.vence<today()?'Vencida':f.estado;
 const chip=s=>`<span class="chip ${esc(s)}">${s==='Parcial'?'Pago parcial':esc(s)}</span>`;
 const stepName=p=>p.cancelado?'Cancelado':STEPS[p.paso]||STEPS[0];
 
+const key=p=>(p.factura||p.envio).numero;
+const stateName=s=>s==='Parcial'?'Pago parcial':s;
+/* compara lo que ya tenía con lo nuevo y lo cuenta como novedades */
+function changes(a,b){
+ const out=[],old=new Map(a.datos.pedidos.map(p=>[key(p),p]));
+ for(const p of b.datos.pedidos){
+  const n=key(p),o=old.get(n);
+  if(!o){out.push(`Nuevo pedido ${n}`);continue}
+  if(p.factura){
+   if(p.cancelado&&!o.cancelado)out.push(`El pedido ${n} fue cancelado`);
+   else if(p.paso!==o.paso)out.push(`Pedido ${n}: ${STEPS[p.paso]}`);
+   if(p.rastreo&&p.rastreo!==o.rastreo)out.push(`Pedido ${n}: ya tiene número de rastreo`);
+   if(o.factura&&p.factura.estado!==o.factura.estado)out.push(`Factura ${p.factura.numero}: ${stateName(p.factura.estado)}`);
+  }
+  if(p.envio&&!o.envio)out.push(`Nueva factura de envío ${p.envio.numero}`);
+  else if(p.envio&&o.envio&&p.envio.estado!==o.envio.estado)out.push(`Factura ${p.envio.numero}: ${stateName(p.envio.estado)}`);
+ }
+ const fa=(a.datos.fondo||{}).texto,fb=(b.datos.fondo||{}).texto;
+ if(b.datos.fondo&&fa!==fb)out.push(`Tu fondo ahora es ${fb}`);
+ return out;
+}
+const unread=()=>news.filter(n=>!n.r).length;
 function login(){
  app.innerHTML=`<h2>Mis pedidos</h2>
  <p>Entra con tu número de teléfono y el PIN que te dio la tienda.</p>
@@ -137,15 +171,16 @@ function login(){
  };
 }
 function home(){
- const d=data.datos;
+ const d=data.datos,f=d.fondo||{texto:d.saldo||'0.00 USD',movs:[]};
  app.innerHTML=`<h2>Hola, ${esc(d.nombre)}</h2>
  ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
  ${data.pinPropio?'':'<div class="note">Estás usando el PIN que te dio la tienda.<a class="btn" href="#pin">Poner mi propio PIN</a></div>'}
  <div class="totals">
   <div class="card dark wide"><span>Por pagar</span><b class="big">${esc(d.debe)}</b>${d.debeCup?`<small>≈ ${esc(d.debeCup)}</small>`:''}</div>
   <div class="card"><span>Tus compras</span><b class="big">${esc(d.compras)}</b></div>
-  <div class="card"><span>Saldo a favor</span><b class="big">${esc(d.saldo)}</b></div>
+  <a class="card" href="#fondo" style="text-decoration:none;color:inherit"><span>Tu fondo</span><b class="big" style="font-size:17px">${esc(f.texto)}</b><small>Ver movimientos</small></a>
  </div>
+ <button class="${unread()?'gold':''} news" id="nv">Novedades${unread()?`<i>${unread()}</i>`:''}</button>
  <a class="btn pri" href="#pagar">Cómo pagar</a>
  <h3>Tus pedidos</h3>
  ${d.pedidos.map((p,n)=>{const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small></div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}).join('')||'<div class="card">Aún no tienes pedidos.</div>'}
@@ -154,6 +189,7 @@ function home(){
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>
  <a class="btn" href="#pin">Cambiar mi PIN</a>
  <button id="out">Salir</button>`;
+ $('#nv').onclick=()=>{location.hash='#novedades'};
  $('#up').onclick=()=>refresh(true);
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
 }
@@ -167,6 +203,7 @@ function invoice(title,f){
  <div class="row"><b>Total</b><b>${esc(f.total)}</b></div>
  ${f.totalCup?`<div class="row"><span>En CUP</span><span>${esc(f.totalCup)}</span></div>`:''}
  ${f.pagado?`<div class="row"><span>Pagado</span><span>${esc(f.pagado)}</span></div><div class="row"><b>Resta</b><b>${esc(f.resta)}</b></div>${f.restaCup?`<div class="row"><span></span><span>${esc(f.restaCup)}</span></div>`:''}`:''}
+ ${f.fondo?`<div class="row"><span>Fondo antes</span><span>${esc(f.fondo.before)}</span></div><div class="row"><span>Fondo aplicado</span><span>${esc(f.fondo.applied)}</span></div><div class="row"><span>Fondo restante</span><span>${esc(f.fondo.after)}</span></div>`:''}
  ${f.vence&&f.estado!=='Pagada'?`<div class="row"><span>Vence</span><span>${fdate(f.vence)}</span></div>`:''}
  ${f.tasa?`<small>${esc(f.tasa)}</small>`:''}
  ${f.nota?`<pre>${esc(f.nota)}</pre>`:''}
@@ -195,6 +232,21 @@ function pay(){
  ${wa(`Hola, soy ${data.datos.nombre}. Te envío el comprobante de mi pago.`)}
  <a class="btn" href="#">Volver</a>`;
  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(list[+b.dataset.c].info).then(()=>say('Copiado.')).catch(()=>say('Mantén el dedo sobre el texto para copiarlo.')));
+}
+function newsView(){
+ const list=news.map(n=>({...n,fresh:!n.r}));
+ app.innerHTML=`<h2>Novedades</h2>
+ ${list.map(n=>`<div class="card ${n.fresh?'fresh':''}"><b>${esc(n.t)}</b><small>${n.fresh?'<span class="dot">Nueva</span> · ':''}${fdate(n.d)}</small></div>`).join('')||'<div class="card">Todavía no hay novedades. Aquí verás los cambios de tus pedidos.</div>'}
+ <a class="btn" href="#">Volver</a>`;
+ if(unread()){news.forEach(n=>n.r=true);write('cliente-novedades',news)}
+}
+function fundView(){
+ const f=data.datos.fondo||{texto:'0.00 USD',movs:[]};
+ app.innerHTML=`<h2>Tu fondo</h2>
+ <div class="card dark"><span>Tienes</span><b class="big">${esc(f.texto)}</b></div>
+ <p class="muted">Es dinero que dejaste en la tienda. Se descuenta cuando lo aplican a una factura.</p>
+ ${(f.movs||[]).map(m=>`<div class="card"><div class="row"><div>${esc(m.texto)}<small>${fdate(m.fecha)}</small></div><b>${esc(m.monto)}</b></div></div>`).join('')||'<div class="card">Aún no hay movimientos.</div>'}
+ <a class="btn" href="#">Volver</a>`;
 }
 function pinForm(){
  const box=(id,label)=>`<label for="${id}">${label}</label><input id="${id}" type="password" inputmode="numeric" maxlength="6" required>`;
@@ -226,6 +278,8 @@ function show(){
  /* no borrar lo que el cliente esta escribiendo */
  if(h==='#pin')return $('#b')?undefined:pinForm();
  if(h==='#pagar')return pay();
+ if(h==='#novedades')return newsView();
+ if(h==='#fondo')return fundView();
  if(h.startsWith('#pedido-'))return order(+h.slice(8));
  home();
 }
