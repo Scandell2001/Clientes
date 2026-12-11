@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Mis pedidos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#16151a;--muted:#66646b;--gold:#b8912f;--gold-hi:#e6c875;--gold-soft:#f8eecb;--glass:rgba(255,255,255,.88);--edge:rgba(255,255,255,.95);--shadow:0 0 0 1px rgba(22,21,26,.06),0 12px 26px -16px rgba(60,46,10,.4);color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 system-ui,Roboto,sans-serif;color:var(--ink);background:linear-gradient(180deg,#fff,#f4f1ea) fixed;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:linear-gradient(145deg,#37343f,#141318);color:#fff;border-radius:0 0 22px 22px}
+header img{width:40px;height:40px;object-fit:contain;border-radius:11px;background:#fff}
+header b{font:700 18px Georgia,serif;flex:1;min-width:0}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px;animation:in .16s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(24px)}}
+@media (prefers-reduced-motion:reduce){main{animation:none}}
+h2{font:700 23px Georgia,serif;margin:2px 0 14px}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#7d6420;margin:24px 0 10px}
+button,.btn{display:block;width:100%;font:600 15px/1.3 system-ui,Roboto,sans-serif;text-align:center;text-decoration:none;border:1px solid var(--edge);background:linear-gradient(180deg,#fff,#efede8);color:var(--ink);border-radius:14px;padding:13px 14px;margin:12px 0 0;cursor:pointer;box-shadow:0 0 0 1px rgba(22,21,26,.08),0 3px 0 #d9d5ca;transition:transform .14s}
+button:active,.btn:active{transform:translateY(3px)}
+.pri{background:linear-gradient(180deg,#3a3842,#17161b);color:#fff;box-shadow:0 3px 0 #000}
+.gold{background:linear-gradient(180deg,#eed38a,#c79d37);color:#1c1605;box-shadow:0 3px 0 #8f6f1f}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input{width:100%;font:inherit;font-size:17px;padding:13px;border:1px solid rgba(22,21,26,.15);border-radius:13px;background:#fff}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 11px}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.totals .card{margin:0}
+.totals .wide{grid-column:1/-1}
+.dark{background:linear-gradient(145deg,#37343f,#141318);color:#fff}
+.card.dark small,.card.dark span{color:#d6d3dc}
+.dark b{color:var(--gold-hi)}
+.card span,.card small{display:block;color:var(--muted);font-size:13px}
+.card b.big{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+a.item{display:flex;justify-content:space-between;align-items:center;gap:10px;color:inherit;text-decoration:none}
+a.item>div{min-width:0;overflow-wrap:anywhere}
+.r{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.chip{display:inline-block!important;font-size:12px!important;font-weight:600;border-radius:20px;padding:2px 10px;border:1px solid currentColor}
+.Pagada{color:#216b3a!important}.Pendiente{color:#7a5a00!important;background:var(--gold-soft)}.Parcial{color:#1d4f91!important}.Vencida{color:#a32d22!important}.Cancelada{color:#716f76!important;text-decoration:line-through}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{position:relative;padding:0 0 16px 32px;color:#8b8990}
+.steps li::before{content:"";position:absolute;left:4px;top:3px;width:13px;height:13px;border-radius:50%;border:2px solid #cfcbc0;background:#fff}
+.steps li::after{content:"";position:absolute;left:11px;top:20px;bottom:0;width:2px;background:#e4e0d6}
+.steps li:last-child{padding-bottom:0}.steps li:last-child::after{display:none}
+.steps li.done{color:var(--ink)}.steps li.done::before{border-color:var(--gold);background:var(--gold)}.steps li.done::after{background:var(--gold)}
+.steps li.now{font-weight:700}.steps li.now::before{box-shadow:0 0 0 5px rgba(214,178,84,.28)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-variant-numeric:tabular-nums}
+.row>:first-child{min-width:0;overflow-wrap:anywhere}
+.row>:last-child{text-align:right;flex:none}
+.sep{border-top:1px solid rgba(22,21,26,.09);margin:8px 0}
+.note{background:var(--gold-soft);border:1px solid rgba(184,145,47,.25);border-radius:14px;padding:11px 13px;margin:0 0 11px}
+.center{text-align:center}.muted{color:var(--muted);font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0}
+#msg{position:fixed;left:16px;right:16px;bottom:18px;max-width:488px;margin:0 auto;background:#17161b;color:#fff;border-radius:14px;padding:13px 15px;z-index:9}
+</style>
+</head>
+<body>
+<header><img id="logo" alt="" src="icon-192.png"><b id="shop">Scandell's Store</b></header>
+<main id="app"></main>
+<div id="msg" role="status" hidden></div>
+<script src="config.js"></script>
+<script>
+const STEPS=['Pedido tomado','Comprado en tienda','En la agencia (Miami)','En camino a Cuba','Recibido en Cuba','Listo para entregar','Entregado'];
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const base=(()=>{let s=(typeof SERVIDOR==='string'?SERVIDOR:'').trim().replace(/\/+$/,'');return s&&!/^https?:\/\//.test(s)?'https://'+s:s})();
+let token=read('cliente-ficha'),data=read('cliente-datos'),offline=false,busy=false;
+const fdate=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let timer;
+function say(m){const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,4500)}
+
+async function api(path,body,method){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+ try{
+  const r=await fetch(base+path,{method:method||(body?'POST':'GET'),signal:c.signal,cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{},body:body?JSON.stringify(body):undefined});
+  const d=await r.json();
+  if(!r.ok||!d.ok){const e=new Error(d.error||'No se pudo completar.');e.status=r.status;throw e}
+  return d;
+ }catch(e){
+  if(!e.status)e.message='Sin conexión con la tienda. Revisa tu internet.';
+  throw e;
+ }finally{clearTimeout(t)}
+}
+function forget(){token=null;data=null;write('cliente-ficha',null);write('cliente-datos',null);location.hash=''}
+async function refresh(loud){
+ if(!token||busy)return;
+ busy=true;
+ try{
+  const d=await api('/api/mis-datos');
+  const same=data&&JSON.stringify(data)===JSON.stringify(d);
+  data=d;offline=false;write('cliente-datos',d);
+  if(!same||loud)show();
+  if(loud)say('Todo al día.');
+ }catch(e){
+  if(e.status===401){forget();show();say(e.message)}
+  else{offline=true;if(loud)say(e.message);show()}
+ }
+ busy=false;
+}
+
+const wa=(text)=>{
+ let d=String((data&&data.tienda.telefono)||'').replace(/\D/g,'');
+ if(d.length===8)d='53'+d;
+ return d?`<a class="btn gold" target="_blank" rel="noopener" href="https://wa.me/${d}?text=${encodeURIComponent(text)}">Escribir por WhatsApp</a>`:'';
+};
+const state=f=>f.estado!=='Pagada'&&f.estado!=='Cancelada'&&f.vence&&f.vence<today()?'Vencida':f.estado;
+const chip=s=>`<span class="chip ${esc(s)}">${s==='Parcial'?'Pago parcial':esc(s)}</span>`;
+const stepName=p=>p.cancelado?'Cancelado':STEPS[p.paso]||STEPS[0];
+
+function login(){
+ app.innerHTML=`<h2>Mis pedidos</h2>
+ <p>Entra con tu número de teléfono y el PIN que te dio la tienda.</p>
+ <form id="f"><label for="tel">Teléfono</label><input id="tel" type="tel" autocomplete="tel" required>
+ <label for="pin">PIN (6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+ <button class="pri" id="go">Entrar</button></form>
+ <p class="muted center">Si olvidaste tu PIN, pide uno nuevo a la tienda.</p>`;
+ $('#f').onsubmit=async e=>{
+  e.preventDefault();
+  $('#go').disabled=true;$('#go').textContent='Entrando…';
+  try{
+   const d=await api('/api/entrar',{telefono:$('#tel').value,pin:$('#pin').value.trim()});
+   token=d.ficha;write('cliente-ficha',token);
+   data=await api('/api/mis-datos');write('cliente-datos',data);
+   offline=false;location.hash='';$('#msg').hidden=true;show();
+  }catch(err){
+   say(err.message);
+   if($('#go')){$('#go').disabled=false;$('#go').textContent='Entrar'}
+  }
+ };
+}
+function home(){
+ const d=data.datos;
+ app.innerHTML=`<h2>Hola, ${esc(d.nombre)}</h2>
+ ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
+ ${data.pinPropio?'':'<div class="note">Estás usando el PIN que te dio la tienda.<a class="btn" href="#pin">Poner mi propio PIN</a></div>'}
+ <div class="totals">
+  <div class="card dark wide"><span>Por pagar</span><b class="big">${esc(d.debe)}</b>${d.debeCup?`<small>≈ ${esc(d.debeCup)}</small>`:''}</div>
+  <div class="card"><span>Tus compras</span><b class="big">${esc(d.compras)}</b></div>
+  <div class="card"><span>Saldo a favor</span><b class="big">${esc(d.saldo)}</b></div>
+ </div>
+ <a class="btn pri" href="#pagar">Cómo pagar</a>
+ <h3>Tus pedidos</h3>
+ ${d.pedidos.map((p,n)=>{const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small></div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}).join('')||'<div class="card">Aún no tienes pedidos.</div>'}
+ ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
+ <button id="up">Actualizar</button>
+ <p class="muted center">Última información: ${fdate(data.fecha)}</p>
+ <a class="btn" href="#pin">Cambiar mi PIN</a>
+ <button id="out">Salir</button>`;
+ $('#up').onclick=()=>refresh(true);
+ $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
+}
+function invoice(title,f){
+ return `<h3>${title} ${esc(f.numero)}</h3><div class="card">
+ <div class="row"><span>${fdate(f.fecha)}</span>${chip(state(f))}</div><div class="sep"></div>
+ ${f.lineas.map(l=>`<div class="row"><div>${esc(l.texto)}${l.detalle?`<small>${esc(l.detalle)}</small>`:''}</div><div>${esc(l.importe)}</div></div>`).join('')}
+ <div class="sep"></div>
+ ${f.cuentas.map(([a,b,c])=>`<div class="row"><div>${esc(a)}${c?`<small>${esc(c)}</small>`:''}</div><div>${esc(b)}</div></div>`).join('')}
+ <div class="sep"></div>
+ <div class="row"><b>Total</b><b>${esc(f.total)}</b></div>
+ ${f.totalCup?`<div class="row"><span>En CUP</span><span>${esc(f.totalCup)}</span></div>`:''}
+ ${f.pagado?`<div class="row"><span>Pagado</span><span>${esc(f.pagado)}</span></div><div class="row"><b>Resta</b><b>${esc(f.resta)}</b></div>${f.restaCup?`<div class="row"><span></span><span>${esc(f.restaCup)}</span></div>`:''}`:''}
+ ${f.vence&&f.estado!=='Pagada'?`<div class="row"><span>Vence</span><span>${fdate(f.vence)}</span></div>`:''}
+ ${f.tasa?`<small>${esc(f.tasa)}</small>`:''}
+ ${f.nota?`<pre>${esc(f.nota)}</pre>`:''}
+ </div>`;
+}
+function order(n){
+ const p=data.datos.pedidos[n];
+ if(!p){location.hash='';return}
+ const f=p.factura||p.envio;
+ app.innerHTML=`<h2>Pedido ${esc(f.numero)}</h2>
+ ${p.factura?`<div class="card">${p.cancelado?'<b>Este pedido fue cancelado.</b>':`<ol class="steps">${STEPS.map((s,i)=>`<li class="${i<=p.paso?'done':''} ${i===p.paso?'now':''}">${s}</li>`).join('')}</ol>`}</div>`:''}
+ ${p.demora?`<p class="note">${esc(p.demora)}</p>`:''}
+ ${p.rastreo?`<p class="note">Rastreo: ${esc(p.rastreo)}</p>`:''}
+ ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
+ ${p.factura?invoice('Factura de Pedido',p.factura):''}
+ ${p.envio?invoice('Factura de Envío',p.envio):''}
+ ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
+ <a class="btn" href="#">Volver</a>`;
+}
+function pay(){
+ const list=data.tienda.cuentas||[];
+ app.innerHTML=`<h2>Cómo pagar</h2>
+ <p>Por pagar: <b>${esc(data.datos.debe)}</b></p>
+ ${list.map((c,i)=>`<div class="card"><b>${esc(c.metodo)}</b><pre>${esc(c.info)}</pre><button data-c="${i}">Copiar datos</button></div>`).join('')||'<div class="card">Pregunta a la tienda por las formas de pago.</div>'}
+ <p class="muted">Cuando pagues, envía el comprobante por WhatsApp. La tienda marcará tu pago al confirmarlo.</p>
+ ${wa(`Hola, soy ${data.datos.nombre}. Te envío el comprobante de mi pago.`)}
+ <a class="btn" href="#">Volver</a>`;
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(list[+b.dataset.c].info).then(()=>say('Copiado.')).catch(()=>say('Mantén el dedo sobre el texto para copiarlo.')));
+}
+function pinForm(){
+ const box=(id,label)=>`<label for="${id}">${label}</label><input id="${id}" type="password" inputmode="numeric" maxlength="6" required>`;
+ app.innerHTML=`<h2>Cambiar mi PIN</h2>
+ <form id="f">${box('a','PIN actual')}${box('b','PIN nuevo (6 números)')}${box('c','Repite el PIN nuevo')}<button class="pri" id="go">Guardar PIN</button></form>
+ <a class="btn" href="#">Volver</a>`;
+ $('#f').onsubmit=async e=>{
+  e.preventDefault();
+  if($('#b').value!==$('#c').value)return say('Los dos PIN nuevos no coinciden.');
+  $('#go').disabled=true;
+  try{
+   await api('/api/pin',{actual:$('#a').value,nuevo:$('#b').value});
+   data.pinPropio=true;write('cliente-datos',data);location.hash='';say('Tu PIN quedó cambiado.');
+  }catch(err){
+   if(err.status===401){forget();show()}
+   say(err.message);if($('#go'))$('#go').disabled=false;
+  }
+ };
+}
+let lastHash=null;
+function show(){
+ const t=(data&&data.tienda)||{};
+ $('#shop').textContent=t.nombre||"Scandell's Store";
+ $('#logo').src=String(t.logo||'').startsWith('data:image/')?t.logo:'icon-192.png';
+ if(!base){app.innerHTML='<h2>Falta un paso</h2><p>La tienda todavía no ha puesto la dirección de su servidor.</p>';return}
+ const h=location.hash;
+ if(h!==lastHash){lastHash=h;app.style.animation='none';app.offsetWidth;app.style.animation='';scrollTo(0,0)}
+ if(!token||!data)return login();
+ /* no borrar lo que el cliente esta escribiendo */
+ if(h==='#pin')return $('#b')?undefined:pinForm();
+ if(h==='#pagar')return pay();
+ if(h.startsWith('#pedido-'))return order(+h.slice(8));
+ home();
+}
+addEventListener('hashchange',show);
+addEventListener('online',()=>refresh());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+show();refresh();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
