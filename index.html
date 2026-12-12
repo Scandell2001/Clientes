@@ -171,7 +171,7 @@ body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 
 <div id="msg" role="status" hidden></div>
 <script src="config.js"></script>
 <script>
-const STEPS=['Pedido tomado','Comprado en tienda','En la agencia (Miami)','En camino a Cuba','Recibido en Cuba','Listo para entregar','Entregado'];
+const STEPS=['Pedido tomado','Comprado en tienda','En camino a la agencia','En la agencia (Miami)','En camino a Cuba','Recibido en Cuba','Listo para entregar','Entregado'];
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
@@ -191,7 +191,7 @@ const APP_NEWS=[
  {v:'2026-12-12.2',t:'Ahora tus novedades salen de la más reciente a la más antigua, con la hora en que ocurrieron.',to:'novedades'},
  {v:'2026-12-12.2',t:'Si compras en otra tienda, como DokiDoki, ya puedes escribir su nombre al hacer tu pedido.',to:'nuevo'},
  {v:'2026-12-12.3',t:'Ahora puedes personalizar tu app: elige el color, el tamaño y el estilo de la letra. Está en Cuenta > Personalizar mi app.',to:'estilo'},
- {v:'2026-12-12.5',t:'Mejoras: ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
+ {v:'2026-12-12.5',t:'Tus pedidos tienen un paso nuevo, "En camino a la agencia", y Novedades muestra cuántas tienes sin leer. Además: cantidades grandes, ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'}
@@ -342,7 +342,7 @@ function placeHead(){
 }
 function home(){
  const d=data.datos,f=d.fondo||{texto:d.saldo||'0.00 USD',movs:[]};
- const live=d.pedidos.map((p,n)=>[p,n]).filter(([p])=>p.factura&&!p.cancelado&&p.paso<6);
+ const live=d.pedidos.map((p,n)=>[p,n]).filter(([p])=>p.factura&&!p.cancelado&&p.paso<7);
  const E=estilo(),hd=hidden,cup=E.moneda==='CUP'&&d.debeCup;
  const tiles=[hd('compras')?'':`<div class="card"><span>Tus compras</span><b class="big">${esc(d.compras)}</b></div>`,hd('fondo')?'':`<a class="card" href="#fondo" style="text-decoration:none;color:inherit"><span>Tu fondo</span><b class="big" style="font-size:17px">${esc(f.texto)}</b><small>Ver movimientos</small></a>`].filter(Boolean);
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
@@ -378,7 +378,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v32';
+const APP_VER='v34';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
@@ -461,7 +461,7 @@ function newForm(){
  if(form.prov&&!provList().includes(form.prov))form.prov='';
  app.innerHTML=`<h2>Hacer un pedido</h2>
  <p class="muted">Cuéntanos qué quieres. No se compra nada hasta que lo aprobemos.</p>
- <div id="f-sol">${data.sucursal?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${provList().map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>${provSoon().length?`<small class="muted">Próximamente: ${provSoon().map(esc).join(', ')}.</small>`:''}`}
+ <div id="f-sol">${data.sucursal&&data.sucursal.fija?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${provList().map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>${provSoon().length?`<small class="muted">Próximamente: ${provSoon().map(esc).join(', ')}.</small>`:''}`}
  ${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
   <label for="nm${i}">Nombre del artículo</label><input id="nm${i}" data-f="nombre" data-i="${i}" maxlength="120" autocomplete="off" placeholder="Ej.: Zapatillas deportivas" value="${esc(a.nombre)}">
   <label for="en${i}">Enlace del artículo</label><input id="en${i}" data-f="enlace" data-i="${i}" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(a.enlace)}">
@@ -500,7 +500,7 @@ function newForm(){
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   if(!list.length)return say('Escribe el nombre de al menos un artículo.');
   if(list.some(a=>!a.nombre.trim()))return say('Ponle nombre a cada artículo para que sepamos qué es.');
-  if(!data.sucursal&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
+  if(!(data.sucursal&&data.sucursal.fija)&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
    await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov});
@@ -721,7 +721,7 @@ function newsView(){
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}${!n.r&&!n.a?'<button class="ok" data-ok>OK</button>':''}</div></div>`;
  };
  app.innerHTML=`<h2>Novedades</h2>
- <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes</button><button data-nt="archivo" class="${arch?'on':''}">Archivadas${nArch?` (${nArch})`:''}</button></div>
+ <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes${nUn?` (${nUn})`:''}</button><button data-nt="archivo" class="${arch?'on':''}">Archivadas${nArch?` (${nArch})`:''}</button></div>
  ${!arch&&nUn>1?'<button id="allr" style="margin-bottom:12px">Marcar todas como leídas</button>':''}
  ${list.map(card).join('')||`<div class="card">${arch?'No tienes novedades archivadas.':'Todavía no hay novedades. Aquí verás los cambios de tus pedidos.'}</div>`}
  ${list.length?`<p class="muted center">Desliza una novedad: un poco para ${arch?'devolverla a Recientes':'archivarla'}, hasta el final para eliminarla.</p>`:''}`;
