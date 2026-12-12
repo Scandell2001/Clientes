@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:15px/1.45 system-ui,Roboto,sans-serif;color:var(--ink);background:linear-gradient(180deg,#fff,#f4f1ea) fixed;min-height:100vh}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:linear-gradient(145deg,#37343f,#141318);color:#fff;border-radius:0 0 22px 22px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:linear-gradient(145deg,#37343f,#141318);color:#fff}
 header img{width:40px;height:40px;object-fit:contain;border-radius:11px;background:#fff}
 header b{font:700 18px Georgia,serif;flex:1;min-width:0}
 main{max-width:520px;margin:0 auto;padding:18px 16px 40px;animation:in .16s ease-out}
@@ -60,12 +60,18 @@ button.news i{font-style:normal;font-size:13px;min-width:24px;height:24px;paddin
 .fresh{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(214,178,84,.28),var(--shadow)}
 .fresh small.dot{color:#8a6a12;font-weight:700}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0}
+select{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid rgba(22,21,26,.15);border-radius:13px;background:#fff}
+#lock{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,#fff,#f4f1ea);display:grid;place-items:center;padding:24px}
+.lbox{width:100%;max-width:340px;text-align:center}.lbox img{width:64px;height:64px;border-radius:16px}
+.lbox input{text-align:center;letter-spacing:6px;margin:10px 0}
+body.locked main,body.locked header{visibility:hidden}
 #msg{position:fixed;left:16px;right:16px;bottom:18px;max-width:488px;margin:0 auto;background:#17161b;color:#fff;border-radius:14px;padding:13px 15px;z-index:9}
 </style>
 </head>
 <body>
 <header><img id="logo" alt="" src="icon-192.png"><b id="shop">Scandell's Store</b></header>
 <main id="app"></main>
+<div id="lock" hidden><div class="lbox"><img src="icon-192.png" alt=""><h2>Sesión bloqueada</h2><p>Escribe tu PIN para seguir.</p><input id="lp" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN"><button class="pri" id="lg">Desbloquear</button><button id="lx">Salir de mi cuenta</button></div></div>
 <div id="msg" role="status" hidden></div>
 <script src="config.js"></script>
 <script>
@@ -94,9 +100,9 @@ async function api(path,body,method){
   throw e;
  }finally{clearTimeout(t)}
 }
-function forget(){token=null;data=null;news=[];write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);location.hash=''}
+function forget(){token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);location.hash=''}
 async function refresh(loud){
- if(!token||busy)return;
+ if(!token||busy||locked)return;
  busy=true;
  try{
   const d=await api('/api/mis-datos');
@@ -148,6 +154,35 @@ function changes(a,b){
  if(b.datos.fondo&&fa!==fb)out.push(`Tu fondo ahora es ${fb}`);
  return out;
 }
+/* bloqueo automatico: pide el PIN al volver si pasó el tiempo elegido */
+let locked=false;
+const canLock=!!(window.crypto&&crypto.subtle);
+const lockSecs=()=>{const v=read('cliente-bloqueo');return v===null||v===undefined?60:+v};
+const sha=async(p,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function setLock(pin){if(!canLock)return;const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);write('cliente-lock',{salt,h:await sha(pin,salt)});write('cliente-fallos',0)}
+const stamp=()=>{if(token&&!locked)write('cliente-activo',Date.now())};
+function needLock(){
+ if(!token||!canLock)return false;
+ const s=lockSecs();if(!s)return false;
+ const a=read('cliente-activo');
+ return !a||Date.now()<a||Date.now()-a>s*1000;
+}
+function lockUp(){locked=true;document.body.classList.add('locked');$('#lock').hidden=false;$('#lp').value='';setTimeout(()=>$('#lp').focus(),60)}
+function unlock(){locked=false;document.body.classList.remove('locked');$('#lock').hidden=true;stamp()}
+async function leave(){try{await api('/api/salir',{})}catch(e){}forget();unlock();show()}
+async function tryUnlock(){
+ const L=read('cliente-lock'),pin=$('#lp').value.trim();
+ if(!L)return leave();
+ if(await sha(pin,L.salt)===L.h){write('cliente-fallos',0);unlock();show();refresh()}
+ else{
+  const n=(read('cliente-fallos')||0)+1;write('cliente-fallos',n);
+  if(n>=5){await leave();say('Demasiados intentos. Entra otra vez con tu PIN.')}
+  else{$('#lp').value='';say(`PIN incorrecto. Te quedan ${5-n} intentos.`)}
+ }
+}
+$('#lg').onclick=tryUnlock;
+$('#lp').onkeydown=e=>{if(e.key==='Enter')tryUnlock()};
+$('#lx').onclick=leave;
 const unread=()=>news.filter(n=>!n.r).length;
 function login(){
  app.innerHTML=`<h2>Mis pedidos</h2>
@@ -161,7 +196,7 @@ function login(){
   $('#go').disabled=true;$('#go').textContent='Entrando…';
   try{
    const d=await api('/api/entrar',{telefono:$('#tel').value,pin:$('#pin').value.trim()});
-   token=d.ficha;write('cliente-ficha',token);
+   token=d.ficha;write('cliente-ficha',token);await setLock($('#pin').value.trim());stamp();
    data=await api('/api/mis-datos');write('cliente-datos',data);
    offline=false;location.hash='';$('#msg').hidden=true;show();
   }catch(err){
@@ -188,7 +223,9 @@ function home(){
  <button id="up">Actualizar</button>
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>
  <a class="btn" href="#pin">Cambiar mi PIN</a>
+ ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
  <button id="out">Salir</button>`;
+ if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#nv').onclick=()=>{location.hash='#novedades'};
  $('#up').onclick=()=>refresh(true);
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
@@ -259,7 +296,7 @@ function pinForm(){
   $('#go').disabled=true;
   try{
    await api('/api/pin',{actual:$('#a').value,nuevo:$('#b').value});
-   data.pinPropio=true;write('cliente-datos',data);location.hash='';say('Tu PIN quedó cambiado.');
+   await setLock($('#b').value);data.pinPropio=true;write('cliente-datos',data);location.hash='';say('Tu PIN quedó cambiado.');
   }catch(err){
    if(err.status===401){forget();show()}
    say(err.message);if($('#go'))$('#go').disabled=false;
@@ -285,7 +322,17 @@ function show(){
 }
 addEventListener('hashchange',show);
 addEventListener('online',()=>refresh());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return stamp();
+ if(locked)return;
+ if(needLock())return lockUp();
+ stamp();refresh();
+});
+addEventListener('pagehide',stamp);
+setInterval(()=>{if(!document.hidden)stamp()},5000);
+/* sesiones anteriores a esta versión no tienen PIN guardado en el teléfono */
+if(token&&canLock&&lockSecs()&&!read('cliente-lock')){forget()}
+if(needLock())lockUp();
 show();refresh();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 </script>
