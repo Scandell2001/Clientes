@@ -99,8 +99,27 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid rg
 .art{position:relative}.art h4{margin:0 0 4px;font:700 15px Georgia,serif}
 .art .rm{width:auto;display:inline-block;float:right;padding:4px 10px;font-size:13px}
 .art .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.spec{margin-top:2px}.specrow{display:flex;gap:8px}.specrow input{flex:1;min-width:0}
+.specrow .x{width:46px;flex:none;margin:0;padding:0;font-size:15px;color:#a32d22}
+.addspec{background:var(--gold-soft)!important;color:#5f4806;border:1px dashed rgba(184,145,47,.6)!important;box-shadow:none!important;font-size:14px}
+.specmenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.specmenu button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:20px}
 .thumb{display:block;max-width:100%;max-height:180px;border-radius:12px;margin:8px 0}
 .filebtn{display:block;text-align:center;border:1px dashed rgba(22,21,26,.3);border-radius:13px;padding:11px;margin-top:8px;font-weight:600;color:var(--muted);cursor:pointer}
+.sol .solh{display:flex;align-items:center;gap:12px}
+.solbadge{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;font:700 19px Georgia,serif;color:#5f4806;background:linear-gradient(145deg,#f4dfa0,#d4aa45)}
+.solt{flex:1;min-width:0}.solt b{display:block}
+.track{display:flex;margin:14px 0 8px}.track i{flex:1;font-style:normal;font-size:12px;color:#a09da5;text-align:center;position:relative;padding-top:18px}
+.track i u{position:absolute;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#e4e0d6;z-index:1}
+.track i::before{content:"";position:absolute;top:5px;left:-50%;right:50%;height:2px;background:#e4e0d6}.track i:first-child::before{display:none}
+.track i.on,.track i.now{color:var(--ink);font-weight:600}.track i.on u{background:var(--gold)}.track i.on::before{background:var(--gold)}
+.track i.now u{background:#fff;border:3px solid var(--gold)}.track i.now::before{background:var(--gold)}
+button.det{background:transparent;box-shadow:none;border:1px solid rgba(22,21,26,.15);padding:9px;font-size:14px;margin-top:10px}
+button.ghost{background:transparent;box-shadow:none;border:0;color:#a32d22;font-size:13px;padding:8px;margin-top:4px}
+.detl{margin-top:8px;border-top:1px solid rgba(22,21,26,.09);padding-top:4px}
+.detl h5{margin:12px 0 2px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7d6420}
+.rq{display:flex;gap:10px;padding:7px 0;border-top:1px solid rgba(22,21,26,.06)}.rq b{min-width:28px;color:#7d6420}
+.rq a{display:block;font-size:13px;color:#7d6420}.rq strong{display:block}.rq .sp{display:block;color:var(--muted);font-size:14px}
 .Recibida{color:#7a5a00!important;background:var(--gold-soft)}.Aprobada{color:#216b3a!important}.Rechazada{color:#a32d22!important}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:#17161b;color:#fff;border-radius:14px;padding:13px 15px;z-index:9}
 </style>
@@ -301,10 +320,21 @@ function home(){
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>`;
  $('#up').onclick=()=>refresh(true);
 }
-const blankArt=()=>({enlace:'',tienda:'Amazon',cantidad:'1',detalle:'',foto:''});
+const blankArt=()=>({nombre:'',enlace:'',tienda:'Amazon',cantidad:'1',specs:[],menu:false,foto:''});
+const SPECS=['Talla','Color','Modelo','Medida','Tamaño','Otras especificaciones'];
+const guessStore=u=>{const h=(String(u).match(/^(?:https?:\/\/)?([^\/?#\s]+)/i)||[])[1];if(!h)return '';const d=h.toLowerCase();
+ if(/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/.test(d))return 'Amazon';
+ if(/(^|\.)(shein\.[a-z.]+|shein\.com|sheingsp\.com|shn\.[a-z]+)$/.test(d)||/shein/.test(d))return 'Shein';
+ if(/(^|\.)temu\.[a-z.]+$/.test(d)||/temu/.test(d))return 'Temu';
+ return ''};
+const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificaciones'?'':x.k+': ')+x.v.trim()).join(' · ');
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
+const APP_VER='v28';
+async function forceUpdate(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}location.reload()}
+const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
+const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
 let form={arts:[blankArt()],nota:'',prov:provGet()};
 async function shrink(file){
  const url=URL.createObjectURL(file),img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url});
@@ -319,14 +349,18 @@ async function shrink(file){
 }
 function newForm(){
  const arts=form.arts;
+ if(form.prov&&!provList().includes(form.prov))form.prov='';
  app.innerHTML=`<h2>Hacer un pedido</h2>
- <p class="muted">Cuéntanos qué quieres. La tienda lo revisa y te responde aquí mismo. No se compra nada hasta que lo apruebe.</p>
- <div id="f-sol">${data.sucursal?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${PROVS.map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>`}
+ <p class="muted">Cuéntanos qué quieres. No se compra nada hasta que lo aprobemos.</p>
+ <div id="f-sol">${data.sucursal?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${provList().map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>${provSoon().length?`<small class="muted">Próximamente: ${provSoon().map(esc).join(', ')}.</small>`:''}`}
  ${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
+  <label for="nm${i}">Nombre del artículo</label><input id="nm${i}" data-f="nombre" data-i="${i}" maxlength="120" autocomplete="off" placeholder="Ej.: Zapatillas deportivas" value="${esc(a.nombre)}">
   <label for="en${i}">Enlace del artículo</label><input id="en${i}" data-f="enlace" data-i="${i}" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(a.enlace)}">
   <div class="two"><div><label for="ti${i}">Tienda</label><select id="ti${i}" data-f="tienda" data-i="${i}">${['Amazon','Shein','Temu','Otra'].map(t=>`<option ${t===a.tienda?'selected':''}>${t}</option>`).join('')}</select></div>
   <div><label for="ca${i}">Cantidad</label><input id="ca${i}" data-f="cantidad" data-i="${i}" inputmode="numeric" value="${esc(a.cantidad)}"></div></div>
-  <label for="de${i}">Talla, color, modelo, estilo…</label><textarea id="de${i}" data-f="detalle" data-i="${i}" rows="2" maxlength="600">${esc(a.detalle)}</textarea>
+  ${a.specs.map((x,j)=>`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
+  <button class="addspec" data-menu="${i}" aria-expanded="${a.menu}">+ Añadir especificación</button>
+  ${a.menu?`<div class="specmenu">${SPECS.filter(k=>k==='Otras especificaciones'||!a.specs.some(x=>x.k===k)).map(k=>`<button data-pick="${i}:${esc(k)}">${esc(k)}</button>`).join('')}</div>`:''}
   ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
  </div>`).join('')}
  ${arts.length<10?'<button id="addart">+ Añadir otro artículo</button>':''}
@@ -334,7 +368,13 @@ function newForm(){
  <div style="height:12px"></div><button class="pri" id="send">Enviar solicitud</button></div>
  <a class="btn" href="#pedidos" style="margin-top:11px">Cancelar</a>`;
  app.querySelectorAll('[data-f]').forEach(e=>{e.oninput=e.onchange=()=>{arts[+e.dataset.i][e.dataset.f]=e.value}});
+ app.querySelectorAll('[data-f="enlace"]').forEach(e=>{const sync=()=>{const t=guessStore(e.value),i=+e.dataset.i;if(t&&arts[i].tienda!==t){arts[i].tienda=t;const sel=$('#ti'+i);if(sel)sel.value=t}};e.addEventListener('input',sync);e.addEventListener('change',sync)});
+
  $('#nota').oninput=e=>{form.nota=e.target.value};
+ app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
+ app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.sx.split(':');arts[+i].specs.splice(+j,1);newForm()});
+ app.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const a=arts[+b.dataset.menu];a.menu=!a.menu;newForm()});
+ app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.pick.split(':');const a=arts[+i];a.specs.push({k,v:''});a.menu=false;newForm();const l=document.querySelectorAll('.art')[+i].querySelectorAll('[data-sp]');l[l.length-1].focus()});
  if($('#prov'))$('#prov').onchange=e=>{form.prov=e.target.value;provSet(form.prov)};
  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{arts.splice(+b.dataset.rm,1);newForm()});
  app.querySelectorAll('[data-nofoto]').forEach(b=>b.onclick=()=>{arts[+b.dataset.nofoto].foto='';newForm()});
@@ -347,12 +387,13 @@ function newForm(){
  });
  if($('#addart'))$('#addart').onclick=()=>{arts.push(blankArt());newForm();const l=document.querySelectorAll('.art');l[l.length-1].scrollIntoView({block:'center'})};
  $('#send').onclick=async()=>{
-  const list=arts.filter(a=>a.enlace.trim()||a.detalle.trim());
-  if(!list.length)return say('Escribe el enlace o la descripción de al menos un artículo.');
+  const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
+  if(!list.length)return say('Escribe el nombre de al menos un artículo.');
+  if(list.some(a=>!a.nombre.trim()))return say('Ponle nombre a cada artículo para que sepamos qué es.');
   if(!data.sucursal&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {enlace:e,tienda:a.tienda,cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:a.detalle.trim(),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov});
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov});
    form={arts:[blankArt()],nota:'',prov:form.prov};
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
@@ -362,17 +403,29 @@ function newForm(){
  };
 }
 const SOL={pendiente:['Recibida','Recibida'],aprobada:['Aprobada','Aprobada'],rechazada:['Rechazada','Rechazada'],cancelada:['Cancelada','Cancelada']};
+const solOpen=new Set();
+function byStore(arts){const g={};arts.forEach(a=>{const k=a.tienda||'Otra';(g[k]=g[k]||[]).push(a)});return Object.entries(g)}
 function solView(){
  const list=data.solicitudes||[];
+ const card=x=>{
+  const [t,c]=SOL[x.estado]||[x.estado,''];
+  const who=x.etapa==='sucursal'?(data.sucursal?data.sucursal.nombre:'tu sucursal'):'la tienda';
+  const open=solOpen.has(x.id),fin=x.estado!=='pendiente';
+  const steps=[['Enviada',1],['Revisión',x.estado==='pendiente'?2:1],[fin?t:'Respuesta',fin?1:0]];
+  return `<div class="card sol"><div class="solh"><div class="solbadge">${x.n}</div><div class="solt"><b>${x.n===1?'1 artículo':x.n+' artículos'}</b><small>${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
+  <div class="track">${steps.map(([n,s])=>`<i class="${s===1?'on':s===2?'now':''}"><u></u>${esc(n)}</i>`).join('')}</div>
+  ${x.estado==='pendiente'?`<small>La está revisando ${esc(who)}.</small>`:''}
+  ${x.estado==='aprobada'?'<small>Tu pedido ya aparece en tu lista de pedidos.</small>':''}
+  ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
+  <button class="det" data-d="${esc(x.id)}" aria-expanded="${open}">${open?'Ocultar detalles':'Detalles'}</button>
+  ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
+  ${x.estado==='pendiente'?`<button class="ghost" data-c="${esc(x.id)}">Cancelar solicitud</button>`:''}</div>`;
+ };
  app.innerHTML=`<h2>Mis solicitudes</h2>
  <a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>
- ${list.map(x=>{const [t,c]=SOL[x.estado]||[x.estado,''];return `<div class="card"><div class="row"><div><b>${x.n} artículo${x.n>1?'s':''}</b><small>${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
-  ${x.resumen?`<small>${esc(x.resumen)}</small>`:''}
-  ${x.estado==='pendiente'?`<small>${x.etapa==='sucursal'?'La está revisando tu sucursal'+(data.sucursal?' ('+esc(data.sucursal.nombre)+')':'')+'.':'La tienda la está revisando.'}</small>`:''}
-  ${x.estado==='aprobada'?'<small>Aprobada. Tu pedido aparecerá en la lista de pedidos.</small>':''}
-  ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
-  ${x.estado==='pendiente'?`<button data-c="${esc(x.id)}" style="margin-top:8px">Cancelar solicitud</button>`:''}</div>`}).join('')||'<div class="card">Aún no has enviado solicitudes.</div>'}
+ ${list.map(card).join('')||'<div class="card">Aún no has enviado solicitudes.</div>'}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const id=b.dataset.d;solOpen.has(id)?solOpen.delete(id):solOpen.add(id);solView()});
  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{
   if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.s;b.textContent='Cancelar solicitud'},3000);return}
   try{await api('/api/solicitud/cancelar',{id:b.dataset.c});await refresh(true)}catch(err){say(err.message)}
@@ -410,8 +463,10 @@ function accountView(){
  <h3>Tienda</h3>
  ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
  <div style="height:11px"></div>
- <button id="out">Salir de mi cuenta</button>`;
+ <button id="out">Salir de mi cuenta</button>
+ <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button class="ghost" id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
+ $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
 }
 function invoice(title,f){
