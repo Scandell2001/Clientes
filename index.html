@@ -191,6 +191,7 @@ const APP_NEWS=[
  {v:'2026-12-12.2',t:'Ahora tus novedades salen de la más reciente a la más antigua, con la hora en que ocurrieron.',to:'novedades'},
  {v:'2026-12-12.2',t:'Si compras en otra tienda, como DokiDoki, ya puedes escribir su nombre al hacer tu pedido.',to:'nuevo'},
  {v:'2026-12-12.3',t:'Ahora puedes personalizar tu app: elige el color, el tamaño y el estilo de la letra. Está en Cuenta > Personalizar mi app.',to:'estilo'},
+ {v:'2026-12-12.6',t:'Tus pedidos ahora se pueden ordenar y filtrar (por fecha, precio, lo que debes, tiempo esperando y más). Desliza un pedido para archivarlo o quitarlo de tu historial, como en Novedades.',to:'pedidos',app:1},
  {v:'2026-12-12.5',t:'Tus pedidos tienen un paso nuevo, "En camino a la agencia", y Novedades muestra cuántas tienes sin leer. Además: cantidades grandes, ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
@@ -378,12 +379,12 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v34';
+const APP_VER='v35';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
 const FUENTES=[['Estándar',''],['Elegante','f-ele'],['Redonda','f-red']];
-const PREF0={tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,ts:0};
+const PREF0={tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,pa:[],pe:[],ts:0};
 const estilo=()=>{const o=read('cliente-prefs')||(read('cliente-estilo')?{...read('cliente-estilo'),ts:1}:{});return Object.assign({},PREF0,o)};
 let pushT;
 function savePrefs(ch){
@@ -559,9 +560,65 @@ function giftsView(){
  <a class="btn" href="#">Volver al inicio</a>`;
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const p=$('#g'+b.dataset.d);p.hidden=!p.hidden;b.textContent=p.hidden?'Detalles':'Ocultar detalles'});
 }
+const PF={tab:'act',ord:'fecha-desc',est:'todos',min:'',max:'',q:''};
+const pedTotal=p=>{const a=p.factura?parseFloat(p.factura.total)||0:0,b=p.envio?parseFloat(p.envio.total)||0:0;return a+b};
+const pedDebe=p=>{if(p.cancelado)return 0;return (p.factura?parseFloat(p.factura.resta)||0:0)+(p.envio?parseFloat(p.envio.resta)||0:0)};
+const pedFecha=p=>(p.factura||p.envio).fecha||'';
+const pedEspera=p=>{if(!p.factura||p.cancelado||p.paso>=7)return -1;const t=Date.parse(p.factura.fecha);return isFinite(t)?Math.floor((Date.now()-t)/864e5):0};
+const ESTADOS=[['Todos','todos'],['En camino','camino'],['Listos','listo'],['Entregados','entregado'],['Por pagar','pagar'],['Cancelados','cancelado']];
+const ORDENES=[['Más recientes','fecha-desc'],['Más antiguos','fecha-asc'],['Precio: mayor a menor','precio-desc'],['Precio: menor a mayor','precio-asc'],['Lo que más debo','debe-desc'],['Más tiempo esperando','espera-desc'],['Menos tiempo esperando','espera-asc'],['Por número','num']];
+const estOk=(p,e)=>e==='todos'||(e==='camino'&&p.factura&&!p.cancelado&&p.paso<6)||(e==='listo'&&p.factura&&!p.cancelado&&p.paso===6)||(e==='entregado'&&p.factura&&!p.cancelado&&p.paso>=7)||(e==='pagar'&&pedDebe(p)>0)||(e==='cancelado'&&p.cancelado);
 function ordersView(){
- const d=data.datos;
- app.innerHTML=`${placeHead()}<a class="btn gold" href="#nuevo" style="margin-bottom:11px">Hacer un pedido</a>${(data.solicitudes||[]).length?'<a class="card go" href="#solicitudes"><div><span>Mis solicitudes</span><b>Ver el estado de mis solicitudes</b></div></a>':''}${d.pedidos.map((p,n)=>orderRow(p,n)).join('')||'<div class="card">Aún no tienes pedidos.</div>'}`;
+ const d=data.datos,E=estilo(),pa=new Set(E.pa),pe=new Set(E.pe);
+ const all=d.pedidos.map((p,n)=>({p,n,k:key(p)})).filter(x=>x.p.factura||x.p.envio).filter(x=>!pe.has(x.k));
+ const arch=PF.tab==='arch',nArch=all.filter(x=>pa.has(x.k)).length;
+ let list=all.filter(x=>pa.has(x.k)===arch);
+ const mn=parseFloat(String(PF.min).replace(',','.')),mx=parseFloat(String(PF.max).replace(',','.')),q=PF.q.trim().toLowerCase();
+ const cnt=e=>list.filter(x=>estOk(x.p,e)).length;
+ list=list.filter(x=>estOk(x.p,PF.est)&&(!(mn>=0)||pedTotal(x.p)>=mn)&&(!(mx>=0)||pedTotal(x.p)<=mx)&&(!q||(x.k+' '+(x.p.factura?x.p.factura.lineas.map(l=>l.texto).join(' '):'')).toLowerCase().includes(q)));
+ const cmp={'fecha-desc':(a,b)=>pedFecha(b.p).localeCompare(pedFecha(a.p))||b.n-a.n,'fecha-asc':(a,b)=>pedFecha(a.p).localeCompare(pedFecha(b.p))||a.n-b.n,
+  'precio-desc':(a,b)=>pedTotal(b.p)-pedTotal(a.p),'precio-asc':(a,b)=>pedTotal(a.p)-pedTotal(b.p),'debe-desc':(a,b)=>pedDebe(b.p)-pedDebe(a.p),
+  'espera-desc':(a,b)=>pedEspera(b.p)-pedEspera(a.p),'espera-asc':(a,b)=>(pedEspera(a.p)<0?1e9:pedEspera(a.p))-(pedEspera(b.p)<0?1e9:pedEspera(b.p)),'num':(a,b)=>a.k.localeCompare(b.k,undefined,{numeric:true})}[PF.ord]||(()=>0);
+ list.sort(cmp);
+ const row=x=>{const p=x.p,f=p.factura||p.envio,w=pedEspera(p);
+  return `<div class="nw" data-k="${esc(x.k)}"><div class="nbg"><span></span></div><div class="nc card"><a class="nt item" href="#pedido-${x.n}" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}${w>0?` · ${w} día${w===1?'':'s'} esperando`:''}</small></div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a></div></div>`};
+ const entreg=all.filter(x=>!pa.has(x.k)&&x.p.factura&&!x.p.cancelado&&x.p.paso>=7&&pedDebe(x.p)<=0).length;
+ const filtrando=PF.est!=='todos'||PF.min!==''||PF.max!==''||PF.q!=='';
+ app.innerHTML=`${placeHead()}<a class="btn gold" href="#nuevo" style="margin-bottom:11px">Hacer un pedido</a>${(data.solicitudes||[]).length?'<a class="card go" href="#solicitudes"><div><span>Mis solicitudes</span><b>Ver el estado de mis solicitudes</b></div></a>':''}
+ <div class="seg"><button data-pt="act" class="${arch?'':'on'}">Pedidos</button><button data-pt="arch" class="${arch?'on':''}">Archivados${nArch?` (${nArch})`:''}</button></div>
+ ${all.length>2?`<details class="card" id="flt" ${filtrando?'open':''}><summary><b>Ordenar y filtrar</b>${filtrando?' · activo':''}</summary>
+ <label for="po">Ordenar por</label><select id="po">${ORDENES.map(([t,v])=>`<option value="${v}" ${PF.ord===v?'selected':''}>${t}</option>`).join('')}</select>
+ <label>Estado</label><div class="seg" id="pst">${ESTADOS.map(([t,v])=>`<button data-e="${v}" class="${PF.est===v?'on':''}">${t}${v==='todos'?'':` (${cnt(v)})`}</button>`).join('')}</div>
+ <label>Precio (USD)</label><div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="pmn" inputmode="decimal" placeholder="Desde" value="${esc(PF.min)}"><input id="pmx" inputmode="decimal" placeholder="Hasta" value="${esc(PF.max)}"></div>
+ <label for="pq">Buscar</label><input id="pq" type="search" placeholder="Número o artículo" value="${esc(PF.q)}">
+ ${filtrando?'<button id="pclr" style="margin-top:10px">Quitar filtros</button>':''}</details>`:''}
+ ${!arch&&entreg>1?`<button id="parch" style="margin-bottom:12px">Archivar los ${entreg} pedidos entregados y pagados</button>`:''}
+ ${list.map(row).join('')||`<div class="card">${arch?'No tienes pedidos archivados.':filtrando?'Ningún pedido cumple esos filtros.':'Aún no tienes pedidos.'}</div>`}
+ ${list.length&&all.length>2?`<p class="muted center">Desliza un pedido: un poco para ${arch?'devolverlo a tu lista':'archivarlo'}, hasta el final para quitarlo de tu historial. Tu tienda lo sigue guardando.</p>`:''}`;
+ const redo=()=>ordersView();
+ app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{PF.tab=b.dataset.pt;redo()});
+ if($('#po')){
+  $('#po').onchange=e=>{PF.ord=e.target.value;redo();$('#flt').open=true};
+  app.querySelectorAll('#pst [data-e]').forEach(b=>b.onclick=()=>{PF.est=b.dataset.e;redo();$('#flt').open=true});
+  const num=()=>{PF.min=$('#pmn').value;PF.max=$('#pmx').value;const a=document.activeElement.id,pos=document.activeElement.selectionStart;redo();$('#flt').open=true;if(a){$('#'+a).focus();try{$('#'+a).setSelectionRange(pos,pos)}catch(e){}}};
+  $('#pmn').oninput=num;$('#pmx').oninput=num;
+  $('#pq').oninput=()=>{PF.q=$('#pq').value;const pos=$('#pq').selectionStart;redo();$('#flt').open=true;$('#pq').focus();try{$('#pq').setSelectionRange(pos,pos)}catch(e){}};
+  if($('#pclr'))$('#pclr').onclick=()=>{PF.est='todos';PF.min=PF.max=PF.q='';redo()};
+ }
+ if($('#parch'))$('#parch').onclick=()=>{
+  const ks=all.filter(x=>!pa.has(x.k)&&x.p.factura&&!x.p.cancelado&&x.p.paso>=7&&pedDebe(x.p)<=0).map(x=>x.k),before=estilo().pa;
+  savePrefs({pa:[...new Set([...before,...ks])].slice(-250)});redo();
+  undoBar(ks.length+' pedidos archivados',()=>{savePrefs({pa:before});redo()});
+ };
+ app.querySelectorAll('.nw').forEach(w=>{
+  const k=w.dataset.k;
+  swipeItem(w,null,arch,z=>{
+   const e=estilo();
+   if(z===2){const before={pa:e.pa,pe:e.pe};savePrefs({pe:[...e.pe,k].slice(-250),pa:e.pa.filter(v=>v!==k)});undoBar('Pedido quitado de tu historial',()=>{savePrefs(before);redo()})}
+   else{const had=e.pa.includes(k);savePrefs({pa:had?e.pa.filter(v=>v!==k):[...e.pa,k].slice(-250)});undoBar(had?'Devuelto a tu lista':'Pedido archivado',()=>{savePrefs({pa:e.pa});redo()})}
+   redo();
+  });
+ });
 }
 function accountView(){
  const d=data.datos;
@@ -740,7 +797,7 @@ function newsView(){
  });
 }
 /* deslizar como en Gmail: poco = archivar, mucho = eliminar */
-function swipeItem(w,n,arch){
+function swipeItem(w,n,arch,act){
  const c=w.querySelector('.nc'),bg=w.querySelector('.nbg'),lab=bg.querySelector('span');
  const T1=70,T2=Math.min(190,w.offsetWidth*.5);
  let x0=0,y0=0,dx=0,on=false,lock=false;
@@ -756,6 +813,7 @@ function swipeItem(w,n,arch){
   if(!z){dx=0;paint();return}
   dx=dx>0?w.offsetWidth:-w.offsetWidth;c.style.transform=`translateX(${dx}px)`;
   setTimeout(()=>{
+   if(act)return act(z);
    const i=news.indexOf(n);
    if(z===2){
     news.splice(i,1);saveNews();
