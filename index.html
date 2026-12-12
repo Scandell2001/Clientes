@@ -63,6 +63,7 @@ body.f-ele :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,st
 body.f-red :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,strong){font-family:ui-rounded,'Trebuchet MS','Segoe UI',Roboto,sans-serif}
 body.bd :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,strong){font-weight:700}
 body.it :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,strong){font-style:italic}
+body.it .em,body.it .star,body.it nav a b{font-style:normal}
 .center{text-align:center}.muted{color:var(--muted);font-size:13px}
 button.news{display:flex;align-items:center;justify-content:center;gap:10px}
 button.news i{font-style:normal;font-size:13px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;display:grid;place-items:center;background:#17161b;color:var(--gold-hi)}
@@ -190,6 +191,7 @@ const APP_NEWS=[
  {v:'2026-12-12.2',t:'Ahora tus novedades salen de la más reciente a la más antigua, con la hora en que ocurrieron.',to:'novedades'},
  {v:'2026-12-12.2',t:'Si compras en otra tienda, como DokiDoki, ya puedes escribir su nombre al hacer tu pedido.',to:'nuevo'},
  {v:'2026-12-12.3',t:'Ahora puedes personalizar tu app: elige el color, el tamaño y el estilo de la letra. Está en Cuenta > Personalizar mi app.',to:'estilo'},
+ {v:'2026-12-12.5',t:'Mejoras: ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'}
@@ -344,7 +346,7 @@ function home(){
  const E=estilo(),hd=hidden,cup=E.moneda==='CUP'&&d.debeCup;
  const tiles=[hd('compras')?'':`<div class="card"><span>Tus compras</span><b class="big">${esc(d.compras)}</b></div>`,hd('fondo')?'':`<a class="card" href="#fondo" style="text-decoration:none;color:inherit"><span>Tu fondo</span><b class="big" style="font-size:17px">${esc(f.texto)}</b><small>Ver movimientos</small></a>`].filter(Boolean);
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
- app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' '+E.emoji:''}${d.vip?' <span class="star">★</span>':''}</h2></div>
+ app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
  ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
  ${data.pinPropio?'':'<div class="note">Estás usando el PIN que te dio la tienda.<a class="btn" href="#pin">Poner mi propio PIN</a></div>'}
  <div class="totals">
@@ -376,7 +378,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v31';
+const APP_VER='v32';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
@@ -520,7 +522,7 @@ function solView(){
   const who=x.etapa==='sucursal'?(data.sucursal?data.sucursal.nombre:'tu sucursal'):'la tienda';
   const open=solOpen.has(x.id),fin=x.estado!=='pendiente';
   const steps=[['Enviada',1],['Revisión',x.estado==='pendiente'?2:1],[fin?t:'Respuesta',fin?1:0]];
-  return `<div class="card sol"><div class="solh"><div class="solbadge">${x.n}</div><div class="solt"><b>${x.n===1?'1 artículo':x.n+' artículos'}</b><small>${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
+  return `<div class="card sol"><div class="solh"><div class="solbadge">${x.n}</div><div class="solt"><b>${esc(x.destinoNombre||(x.etapa==='sucursal'&&data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre)||'Scandell\'s Store'))}</b><small>${x.n===1?'1 artículo':x.n+' artículos'} · ${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
   <div class="track">${steps.map(([n,s])=>`<i class="${s===1?'on':s===2?'now':''}"><u></u>${esc(n)}</i>`).join('')}</div>
   ${x.estado==='pendiente'?`<small>La está revisando ${esc(who)}.</small>`:''}
   ${x.estado==='aprobada'?'<small>Tu pedido ya aparece en tu lista de pedidos.</small>':''}
@@ -599,9 +601,9 @@ function styleView(){
  <h3>Estilo</h3>
  <div class="seg"><button data-s="b" class="${e.b?'on':''}"><b>Negrita</b></button><button data-s="i" class="${e.i?'on':''}"><i style="font-style:italic">Cursiva</i></button></div>
  <h3>Mi perfil</h3>
- <div class="card"><div class="hello" style="margin:0 0 6px">${e.foto?`<img class="av avbig" src="${esc(e.foto)}" alt="">`:''}<div style="min-width:0"><b>${esc(e.apodo||data.datos.nombre)}${e.emoji?' '+e.emoji:''}</b><small>Así te saludará la app</small></div></div>
+ <div class="card"><div class="hello" style="margin:0 0 6px">${e.foto?`<img class="av avbig" src="${esc(e.foto)}" alt="">`:''}<div style="min-width:0"><b>${esc(e.apodo||data.datos.nombre)}${e.emoji?' <span class="em">'+e.emoji+'</span>':''}</b><small>Así te saludará la app</small></div></div>
  <label for="ap">Cómo quieres que te llamemos</label><input id="ap" maxlength="24" autocomplete="nickname" placeholder="${esc(data.datos.nombre)}" value="${esc(e.apodo)}">
- <label>Un emoji para tu saludo</label><div class="emo">${EMOJIS.map(m=>`<button data-em="${m}" class="${e.emoji===m?'on':''}" aria-label="${m||'Ninguno'}">${m||'—'}</button>`).join('')}</div>
+ <label>Un emoji para tu saludo</label><div class="emo">${EMOJIS.map(m=>`<button data-em="${m}" class="${e.emoji===m?'on':''}" aria-label="${m||'Ninguno'}"><span class="em">${m||'—'}</span></button>`).join('')}</div>
  <label class="filebtn" style="margin-top:12px">${e.foto?'Cambiar mi foto':'Añadir una foto (opcional)'}<input id="fp" type="file" accept="image/*" hidden></label>
  ${e.foto?'<button class="ghost" id="fx">Quitar mi foto</button>':''}</div>
  <h3>Al abrir la app</h3>${seg('data-in',INICIOS,e.inicio)}
@@ -683,6 +685,7 @@ function pay(){
  app.innerHTML=`<h2>Cómo pagar</h2>
  <p>Por pagar: <b>${esc(estilo().moneda==='CUP'&&data.datos.debeCup?data.datos.debeCup:data.datos.debe)}</b></p>
  <a class="card go" href="#fondo"><div><span>Tu fondo</span><b>${esc((data.datos.fondo||{}).texto||'0.00 USD')}</b></div></a>
+ ${ct&&ct.tasa?`<div class="card"><small>Tasa de ${esc(ct.nombre)}</small><b>1 USD = ${esc(String(ct.tasa))} CUP</b>${ct.tasaFecha?`<small>Actualizada ${esc(new Date(ct.tasaFecha).toLocaleDateString('es',{day:'numeric',month:'long'}))}</small>`:''}</div>`:''}
  <h3>Formas de pago</h3>
  ${list.map((c,i)=>`<div class="card"><b>${esc(c.metodo)}</b><pre>${esc(c.info)}</pre><button data-c="${i}">Copiar datos</button></div>`).join('')||'<div class="card">Pregunta a la tienda por las formas de pago.</div>'}
  <p class="muted">Cuando pagues, envía el comprobante por WhatsApp. ${ct?esc(ct.nombre):'La tienda'} marcará tu pago al confirmarlo.</p>
@@ -715,7 +718,7 @@ function newsView(){
  const card=n=>{
   const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b><small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
-  return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}">${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}${!n.r&&!n.a?'<button class="ok" data-ok>OK</button>':''}</div></div>`;
+  return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}${!n.r&&!n.a?'<button class="ok" data-ok>OK</button>':''}</div></div>`;
  };
  app.innerHTML=`<h2>Novedades</h2>
  <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes</button><button data-nt="archivo" class="${arch?'on':''}">Archivadas${nArch?` (${nArch})`:''}</button></div>
@@ -731,6 +734,8 @@ function newsView(){
   if(ok)ok.onclick=()=>{n.r=true;saveNews();newsView();drawTabs()};
   const lk=w.querySelector('a.nt');
   if(lk)lk.addEventListener('click',()=>{n.r=true;saveNews()});
+  const nc=w.querySelector('.nc');
+  if(nc.dataset.go)nc.addEventListener('click',e=>{if(e.target.closest('a,button')||nc.dataset.moved)return;n.r=true;saveNews();location.hash=nc.dataset.go});
   swipeItem(w,n,arch);
  });
 }
