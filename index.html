@@ -302,7 +302,10 @@ function home(){
  $('#up').onclick=()=>refresh(true);
 }
 const blankArt=()=>({enlace:'',tienda:'Amazon',cantidad:'1',detalle:'',foto:''});
-let form={arts:[blankArt()],nota:''};
+const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
+const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
+const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
+let form={arts:[blankArt()],nota:'',prov:provGet()};
 async function shrink(file){
  const url=URL.createObjectURL(file),img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url});
  URL.revokeObjectURL(url);if(!img)return '';
@@ -318,7 +321,8 @@ function newForm(){
  const arts=form.arts;
  app.innerHTML=`<h2>Hacer un pedido</h2>
  <p class="muted">Cuéntanos qué quieres. La tienda lo revisa y te responde aquí mismo. No se compra nada hasta que lo apruebe.</p>
- <div id="f-sol">${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
+ <div id="f-sol">${data.sucursal?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${PROVS.map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>`}
+ ${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
   <label for="en${i}">Enlace del artículo</label><input id="en${i}" data-f="enlace" data-i="${i}" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(a.enlace)}">
   <div class="two"><div><label for="ti${i}">Tienda</label><select id="ti${i}" data-f="tienda" data-i="${i}">${['Amazon','Shein','Temu','Otra'].map(t=>`<option ${t===a.tienda?'selected':''}>${t}</option>`).join('')}</select></div>
   <div><label for="ca${i}">Cantidad</label><input id="ca${i}" data-f="cantidad" data-i="${i}" inputmode="numeric" value="${esc(a.cantidad)}"></div></div>
@@ -331,6 +335,7 @@ function newForm(){
  <a class="btn" href="#pedidos" style="margin-top:11px">Cancelar</a>`;
  app.querySelectorAll('[data-f]').forEach(e=>{e.oninput=e.onchange=()=>{arts[+e.dataset.i][e.dataset.f]=e.value}});
  $('#nota').oninput=e=>{form.nota=e.target.value};
+ if($('#prov'))$('#prov').onchange=e=>{form.prov=e.target.value;provSet(form.prov)};
  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{arts.splice(+b.dataset.rm,1);newForm()});
  app.querySelectorAll('[data-nofoto]').forEach(b=>b.onclick=()=>{arts[+b.dataset.nofoto].foto='';newForm()});
  app.querySelectorAll('[data-foto]').forEach(f=>f.onchange=async()=>{
@@ -344,10 +349,11 @@ function newForm(){
  $('#send').onclick=async()=>{
   const list=arts.filter(a=>a.enlace.trim()||a.detalle.trim());
   if(!list.length)return say('Escribe el enlace o la descripción de al menos un artículo.');
+  if(!data.sucursal&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {enlace:e,tienda:a.tienda,cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:a.detalle.trim(),foto:a.foto}}),nota:form.nota.trim()});
-   form={arts:[blankArt()],nota:''};
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {enlace:e,tienda:a.tienda,cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:a.detalle.trim(),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov});
+   form={arts:[blankArt()],nota:'',prov:form.prov};
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
    if(err.status===401){forget();show()}
@@ -362,7 +368,7 @@ function solView(){
  <a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>
  ${list.map(x=>{const [t,c]=SOL[x.estado]||[x.estado,''];return `<div class="card"><div class="row"><div><b>${x.n} artículo${x.n>1?'s':''}</b><small>${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
   ${x.resumen?`<small>${esc(x.resumen)}</small>`:''}
-  ${x.estado==='pendiente'?'<small>La tienda la está revisando.</small>':''}
+  ${x.estado==='pendiente'?`<small>${x.etapa==='sucursal'?'La está revisando tu sucursal'+(data.sucursal?' ('+esc(data.sucursal.nombre)+')':'')+'.':'La tienda la está revisando.'}</small>`:''}
   ${x.estado==='aprobada'?'<small>Aprobada. Tu pedido aparecerá en la lista de pedidos.</small>':''}
   ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
   ${x.estado==='pendiente'?`<button data-c="${esc(x.id)}" style="margin-top:8px">Cancelar solicitud</button>`:''}</div>`}).join('')||'<div class="card">Aún no has enviado solicitudes.</div>'}
