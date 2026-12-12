@@ -95,6 +95,13 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nc a.nt b{font-weight:600}
 .nc button.ok{width:auto;flex:none;padding:8px 14px;font-size:14px}
 .card span.tagapp{display:inline-block;font-size:11px;font-weight:700;color:#7d6420;background:var(--gold-soft);border-radius:10px;padding:1px 8px;margin-bottom:3px}
+textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid rgba(22,21,26,.15);border-radius:13px;background:#fff;resize:vertical}
+.art{position:relative}.art h4{margin:0 0 4px;font:700 15px Georgia,serif}
+.art .rm{width:auto;display:inline-block;float:right;padding:4px 10px;font-size:13px}
+.art .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.thumb{display:block;max-width:100%;max-height:180px;border-radius:12px;margin:8px 0}
+.filebtn{display:block;text-align:center;border:1px dashed rgba(22,21,26,.3);border-radius:13px;padding:11px;margin-top:8px;font-weight:600;color:var(--muted);cursor:pointer}
+.Recibida{color:#7a5a00!important;background:var(--gold-soft)}.Aprobada{color:#216b3a!important}.Rechazada{color:#a32d22!important}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:#17161b;color:#fff;border-radius:14px;padding:13px 15px;z-index:9}
 </style>
 </head>
@@ -128,6 +135,7 @@ const APP_NEWS=[
  {v:'2026-12-11',t:'Ahora tu app tiene pestañas abajo: Inicio, Pedidos, Pagos, Novedades y Cuenta. Cada novedad te lleva al pedido donde ocurrió el cambio.'},
  {v:'2026-12-11',t:'Nuevo: bloqueo automático de tu cuenta. Elige el tiempo en la pestaña Cuenta.',to:'cuenta'},
  {v:'2026-12-11',t:'Si eres cliente VIP verás tu panel con lo que ahorras. Los regalos que te hagamos aparecerán en Inicio.'},
+ {v:'2026-12-12',t:'Nuevo: ya puedes pedirnos artículos desde la app. Toca "Hacer un pedido", cuéntanos qué quieres y te respondemos aquí mismo.',to:'nuevo'},
  {v:'2026-12-11',t:'Puedes marcar las novedades como leídas, archivarlas o eliminarlas deslizándolas hacia un lado.'}
 ];
 const APP_V=APP_NEWS.reduce((a,x)=>x.v>a?x.v:a,'');
@@ -207,6 +215,8 @@ function changes(a,b){
   if(p.envio&&!o.envio)add(`Nueva factura de envío ${p.envio.numero}`,n);
   else if(p.envio&&o.envio&&p.envio.estado!==o.envio.estado)add(`Factura ${p.envio.numero}: ${stateName(p.envio.estado)}`,n);
  }
+ const so=new Map((a.solicitudes||[]).map(x=>[x.id,x.estado]));
+ for(const x of b.solicitudes||[]){const e=so.get(x.id);if(e&&e!==x.estado&&x.estado!=='cancelada')out.push({t:`Tu solicitud del ${fdate(x.fecha)} fue ${x.estado==='aprobada'?'aprobada':'rechazada'}`,to:'solicitudes'})}
  if(b.datos.vip&&!a.datos.vip)out.push({t:'¡Ahora eres cliente VIP!',to:'vip'});
  const og=new Set((a.datos.regalos||[]).map(g=>g.fecha+g.titulo));
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
@@ -280,6 +290,8 @@ function home(){
  ${d.vip?`<a class="card go vipcard" href="#vip"><div><span>Cliente VIP</span><b>Ahorraste ${esc(d.vip.ahorro)}</b><small>Toca para ver tu panel VIP</small></div></a>`:''}
  ${(d.regalos||[]).length?`<a class="card go" href="#regalos"><div><span>Tus regalos</span><b>${d.regalos.length} regalo${d.regalos.length>1?'s':''}</b></div></a>`:''}
  ${unread()?`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`:''}
+ <a class="btn gold" href="#nuevo" style="margin-top:12px">Hacer un pedido</a>
+ ${(data.solicitudes||[]).some(x=>x.estado==='pendiente')?`<a class="card go" href="#solicitudes" style="margin-top:11px"><div><span>Tus solicitudes</span><b>${data.solicitudes.filter(x=>x.estado==='pendiente').length} esperando respuesta</b></div></a>`:''}
  <h3>Pedidos en curso</h3>
  ${live.slice(0,3).map(([p,n])=>orderRow(p,n)).join('')||'<div class="card">No tienes pedidos en curso.</div>'}
  ${live.length>3||d.pedidos.length>live.length?'<a class="btn" href="#pedidos">Ver todos mis pedidos</a>':''}
@@ -288,6 +300,77 @@ function home(){
  <button id="up">Actualizar</button>
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>`;
  $('#up').onclick=()=>refresh(true);
+}
+const blankArt=()=>({enlace:'',tienda:'Amazon',cantidad:'1',detalle:'',foto:''});
+let form={arts:[blankArt()],nota:''};
+async function shrink(file){
+ const url=URL.createObjectURL(file),img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url});
+ URL.revokeObjectURL(url);if(!img)return '';
+ let k=Math.min(1,720/Math.max(img.width,img.height)),q=.6,out='';
+ for(let t=0;t<5;t++){
+  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);
+  out=cv.toDataURL('image/jpeg',q);if(out.length<=80000)break;k*=.8;q=Math.max(.4,q-.07);
+ }
+ return out.length<=89000?out:'';
+}
+function newForm(){
+ const arts=form.arts;
+ app.innerHTML=`<h2>Hacer un pedido</h2>
+ <p class="muted">Cuéntanos qué quieres. La tienda lo revisa y te responde aquí mismo. No se compra nada hasta que lo apruebe.</p>
+ <div id="f-sol">${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
+  <label for="en${i}">Enlace del artículo</label><input id="en${i}" data-f="enlace" data-i="${i}" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(a.enlace)}">
+  <div class="two"><div><label for="ti${i}">Tienda</label><select id="ti${i}" data-f="tienda" data-i="${i}">${['Amazon','Shein','Temu','Otra'].map(t=>`<option ${t===a.tienda?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div><label for="ca${i}">Cantidad</label><input id="ca${i}" data-f="cantidad" data-i="${i}" inputmode="numeric" value="${esc(a.cantidad)}"></div></div>
+  <label for="de${i}">Talla, color, modelo, estilo…</label><textarea id="de${i}" data-f="detalle" data-i="${i}" rows="2" maxlength="600">${esc(a.detalle)}</textarea>
+  ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
+ </div>`).join('')}
+ ${arts.length<10?'<button id="addart">+ Añadir otro artículo</button>':''}
+ <label for="nota">Algo más que quieras decirnos (opcional)</label><textarea id="nota" rows="2" maxlength="600">${esc(form.nota)}</textarea>
+ <div style="height:12px"></div><button class="pri" id="send">Enviar solicitud</button></div>
+ <a class="btn" href="#pedidos" style="margin-top:11px">Cancelar</a>`;
+ app.querySelectorAll('[data-f]').forEach(e=>{e.oninput=e.onchange=()=>{arts[+e.dataset.i][e.dataset.f]=e.value}});
+ $('#nota').oninput=e=>{form.nota=e.target.value};
+ app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{arts.splice(+b.dataset.rm,1);newForm()});
+ app.querySelectorAll('[data-nofoto]').forEach(b=>b.onclick=()=>{arts[+b.dataset.nofoto].foto='';newForm()});
+ app.querySelectorAll('[data-foto]').forEach(f=>f.onchange=async()=>{
+  const file=f.files[0];if(!file)return;
+  say('Preparando la foto…');
+  const d=await shrink(file);
+  if(!d)return say('No se pudo usar esa foto. Prueba con otra.');
+  arts[+f.dataset.foto].foto=d;newForm();
+ });
+ if($('#addart'))$('#addart').onclick=()=>{arts.push(blankArt());newForm();const l=document.querySelectorAll('.art');l[l.length-1].scrollIntoView({block:'center'})};
+ $('#send').onclick=async()=>{
+  const list=arts.filter(a=>a.enlace.trim()||a.detalle.trim());
+  if(!list.length)return say('Escribe el enlace o la descripción de al menos un artículo.');
+  $('#send').disabled=true;$('#send').textContent='Enviando…';
+  try{
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {enlace:e,tienda:a.tienda,cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:a.detalle.trim(),foto:a.foto}}),nota:form.nota.trim()});
+   form={arts:[blankArt()],nota:''};
+   say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
+  }catch(err){
+   if(err.status===401){forget();show()}
+   say(err.message);if($('#send')){$('#send').disabled=false;$('#send').textContent='Enviar solicitud'}
+  }
+ };
+}
+const SOL={pendiente:['Recibida','Recibida'],aprobada:['Aprobada','Aprobada'],rechazada:['Rechazada','Rechazada'],cancelada:['Cancelada','Cancelada']};
+function solView(){
+ const list=data.solicitudes||[];
+ app.innerHTML=`<h2>Mis solicitudes</h2>
+ <a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>
+ ${list.map(x=>{const [t,c]=SOL[x.estado]||[x.estado,''];return `<div class="card"><div class="row"><div><b>${x.n} artículo${x.n>1?'s':''}</b><small>${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
+  ${x.resumen?`<small>${esc(x.resumen)}</small>`:''}
+  ${x.estado==='pendiente'?'<small>La tienda la está revisando.</small>':''}
+  ${x.estado==='aprobada'?'<small>Aprobada. Tu pedido aparecerá en la lista de pedidos.</small>':''}
+  ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
+  ${x.estado==='pendiente'?`<button data-c="${esc(x.id)}" style="margin-top:8px">Cancelar solicitud</button>`:''}</div>`}).join('')||'<div class="card">Aún no has enviado solicitudes.</div>'}
+ <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{
+  if(!b.dataset.s){b.dataset.s=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.s;b.textContent='Cancelar solicitud'},3000);return}
+  try{await api('/api/solicitud/cancelar',{id:b.dataset.c});await refresh(true)}catch(err){say(err.message)}
+ });
 }
 function vipView(){
  const v=data.datos.vip;
@@ -309,7 +392,7 @@ function giftsView(){
 }
 function ordersView(){
  const d=data.datos;
- app.innerHTML=`<h2>Mis pedidos</h2>${d.pedidos.map((p,n)=>orderRow(p,n)).join('')||'<div class="card">Aún no tienes pedidos.</div>'}`;
+ app.innerHTML=`<h2>Mis pedidos</h2><a class="btn gold" href="#nuevo" style="margin-bottom:11px">Hacer un pedido</a>${(data.solicitudes||[]).length?'<a class="card go" href="#solicitudes"><div><span>Mis solicitudes</span><b>Ver el estado de mis solicitudes</b></div></a>':''}${d.pedidos.map((p,n)=>orderRow(p,n)).join('')||'<div class="card">Aún no tienes pedidos.</div>'}`;
 }
 function accountView(){
  const d=data.datos;
@@ -376,7 +459,7 @@ const saveNews=()=>write('cliente-novedades',news);
 function newsView(){
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
-  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':i>=0?'#pedido-'+i:'';
+  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='nuevo'?'#nuevo':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b><small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${fdate(n.d)}</small>`;
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}">${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}${!n.r&&!n.a?'<button class="ok" data-ok>OK</button>':''}</div></div>`;
  };
@@ -465,7 +548,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -502,6 +585,8 @@ function show(){
  if(h==='#pagar')return pay();
  if(h==='#pedidos')return ordersView();
  if(h==='#vip')return vipView();
+ if(h==='#nuevo')return $('#f-sol')?undefined:newForm();
+ if(h==='#solicitudes')return solView();
  if(h==='#regalos')return giftsView();
  if(h==='#cuenta')return accountView();
  if(h==='#novedades')return newsView();
