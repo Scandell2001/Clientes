@@ -148,6 +148,8 @@ body.dk .card.dark{border-color:rgba(255,255,255,.12)}
 body.dk .thumb{opacity:.95}
 body.fl{background:var(--bg1)}
 body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 28%,transparent) 1.5px,transparent 1.8px) 0 0/22px 22px,linear-gradient(180deg,var(--bg1),var(--bgt)) fixed}
+.prog{display:block;height:5px;border-radius:3px;background:var(--edge);margin-top:7px;overflow:hidden;max-width:180px}.prog i{display:block;height:100%;background:var(--gold);border-radius:3px}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.qa a{display:flex;flex-direction:column;gap:3px;text-align:center;text-decoration:none;color:inherit;border:1px solid var(--edge);border-radius:14px;padding:11px 6px;background:var(--card,transparent);font-size:13px;line-height:1.25;min-width:0;overflow-wrap:anywhere}.qa a b{font-size:15px}
 .hello{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.hello h2{margin:0;min-width:0;overflow-wrap:anywhere}
 .av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--gold)}
 .avbig{width:72px;height:72px}
@@ -197,6 +199,7 @@ const APP_NEWS=[
  {v:'2026-12-12.5',t:'Tus pedidos tienen un paso nuevo, "En camino a la agencia", y Novedades muestra cuántas tienes sin leer. Además: cantidades grandes, ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
+ {v:'2026-12-12.8',t:'Tu Inicio está más claro: arriba ves lo que necesita tu atención, cada pedido muestra una barra de avance y hay accesos rápidos a tus pedidos, a pagar y a tu fondo.'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'}
 ];
 const APP_V=APP_NEWS.reduce((a,x)=>x.v>a?x.v:a,'');
@@ -336,7 +339,7 @@ function login(){
   }
  };
 }
-function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small></div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
+function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small>${p.factura&&!p.cancelado?`<span class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(7,Math.max(0,p.paso||0))/7*100)}%"></i></span>`:''}</div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
 /* provincia y quién atiende en ella */
 function placeHead(){
  const b=data.sucursal,t=data.tienda||{},prov=data.provincia||((t.prov&&t.prov.propias&&t.prov.propias[0])||'Holguín');
@@ -349,6 +352,11 @@ function home(){
  const E=estilo(),hd=hidden,cup=E.moneda==='CUP'&&d.debeCup;
  const tiles=[hd('compras')?'':`<div class="card"><span>Tus compras</span><b class="big">${esc(d.compras)}</b></div>`,hd('fondo')?'':`<a class="card" href="#fondo" style="text-decoration:none;color:inherit"><span>Tu fondo</span><b class="big" style="font-size:17px">${esc(f.texto)}</b><small>Ver movimientos</small></a>`].filter(Boolean);
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
+ const ready=live.filter(([p])=>p.paso===6).length,pend=(data.solicitudes||[]).filter(x=>x.estado==='pendiente').length;
+ const todo=[];
+ if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
+ if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
+ if(pend&&!hd('solicitudes'))todo.push(`<a class="card go" href="#solicitudes"><div><span>Tus solicitudes</span><b>${pend} esperando respuesta</b></div></a>`);
  app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
  ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
  ${data.pinPropio?'':'<div class="note">Estás usando el PIN que te dio la tienda.<a class="btn" href="#pin">Poner mi propio PIN</a></div>'}
@@ -358,9 +366,9 @@ function home(){
  </div>
  ${d.vip&&!hd('vip')?`<a class="card go vipcard" href="#vip"><div><span>Cliente VIP</span><b>Ahorraste ${esc(d.vip.ahorro)}</b><small>Toca para ver tu panel VIP</small></div></a>`:''}
  ${(d.regalos||[]).length&&!hd('regalos')?`<a class="card go" href="#regalos"><div><span>Tus regalos</span><b>${d.regalos.length} regalo${d.regalos.length>1?'s':''}</b></div></a>`:''}
- ${unread()&&!hd('avisos')?`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`:''}
+ ${todo.length?`<h3>Para ti hoy</h3>${todo.join('')}`:''}
  <a class="btn gold" href="#nuevo" style="margin-top:12px">Hacer un pedido</a>
- ${!hd('solicitudes')&&(data.solicitudes||[]).some(x=>x.estado==='pendiente')?`<a class="card go" href="#solicitudes" style="margin-top:11px"><div><span>Tus solicitudes</span><b>${data.solicitudes.filter(x=>x.estado==='pendiente').length} esperando respuesta</b></div></a>`:''}
+ <div class="qa"><a href="#pedidos"><b>${d.pedidos.length}</b>Mis pedidos</a><a href="#pagar"><b>Pagar</b>Formas de pago</a></div>
  ${hd('pedidos')?'':`<h3>Pedidos en curso</h3>
  ${live.slice(0,3).map(([p,n])=>orderRow(p,n)).join('')||'<div class="card">No tienes pedidos en curso.</div>'}
  ${live.length>3||d.pedidos.length>live.length?'<a class="btn" href="#pedidos">Ver todos mis pedidos</a>':''}`}
@@ -381,7 +389,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v36';
+const APP_VER='v37';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
