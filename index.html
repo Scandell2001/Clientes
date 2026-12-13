@@ -13,6 +13,7 @@
 [hidden]{display:none!important}
 body{margin:0;font:15px/1.45 system-ui,Roboto,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bgt)) fixed;min-height:100vh;zoom:var(--z)}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:linear-gradient(145deg,var(--hd1),var(--hd2));color:#fff}
+header button.hup{margin:0 0 0 auto;flex:none;width:36px;height:36px;padding:0;border-radius:18px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font:600 18px system-ui;box-shadow:none;display:grid;place-items:center}header button.hup.ask{width:auto;padding:0 13px;font-size:13px;background:rgba(255,255,255,.3)}
 header img{width:40px;height:40px;object-fit:contain;border-radius:11px;background:#fff}
 header b{font:700 18px Georgia,serif;flex:1;min-width:0}
 main{max-width:520px;margin:0 auto;padding:18px 16px 40px;animation:in .16s ease-out}
@@ -157,7 +158,7 @@ body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 
 </style>
 </head>
 <body>
-<header><img id="logo" alt="" src="icon-192.png"><b id="shop">Scandell's Store</b><span id="vipb" hidden>★ VIP</span></header>
+<header><img id="logo" alt="" src="icon-192.png"><b id="shop">Scandell's Store</b><span id="vipb" hidden>★ VIP</span><button class="hup" id="hup" aria-label="Actualizar la aplicación" title="Actualizar la aplicación">↻</button></header>
 <main id="app"></main>
 <nav id="tabs" hidden>
 <button data-h=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Inicio</button>
@@ -191,6 +192,7 @@ const APP_NEWS=[
  {v:'2026-12-12.2',t:'Ahora tus novedades salen de la más reciente a la más antigua, con la hora en que ocurrieron.',to:'novedades'},
  {v:'2026-12-12.2',t:'Si compras en otra tienda, como DokiDoki, ya puedes escribir su nombre al hacer tu pedido.',to:'nuevo'},
  {v:'2026-12-12.3',t:'Ahora puedes personalizar tu app: elige el color, el tamaño y el estilo de la letra. Está en Cuenta > Personalizar mi app.',to:'estilo'},
+ {v:'2026-12-12.7',t:'Nuevo botón ↻ arriba a la derecha: tócalo dos veces para buscar una actualización de la app cuando quieras.',to:'cuenta',app:1},
  {v:'2026-12-12.6',t:'Tus pedidos ahora se pueden ordenar y filtrar (por fecha, precio, lo que debes, tiempo esperando y más). Desliza un pedido para archivarlo o quitarlo de tu historial, como en Novedades.',to:'pedidos',app:1},
  {v:'2026-12-12.5',t:'Tus pedidos tienen un paso nuevo, "En camino a la agencia", y Novedades muestra cuántas tienes sin leer. Además: cantidades grandes, ahora puedes pedir cantidades grandes de un artículo, tus novedades archivadas se pueden abrir, y cada solicitud muestra la sucursal a la que la enviaste. Si tu sucursal publica su tasa de cambio, la verás en Pagos.',to:'solicitudes'},
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
@@ -379,7 +381,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v35';
+const APP_VER='v36';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
@@ -443,6 +445,7 @@ async function fotoPerfil(file){
  const d=cv.toDataURL('image/jpeg',.8);return d.length<=16000?d:cv.toDataURL('image/jpeg',.55);
 }
 async function forceUpdate(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}location.reload()}
+(()=>{const b=document.getElementById('hup');let t;b.onclick=()=>{if(b.classList.contains('ask')){b.textContent='Actualizando…';forceUpdate();return}b.classList.add('ask');b.textContent='¿Actualizar?';clearTimeout(t);t=setTimeout(()=>{b.classList.remove('ask');b.textContent='↻'},3500)}})();
 const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
 const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
 let form={arts:[blankArt()],nota:'',prov:provGet()};
@@ -633,7 +636,7 @@ function accountView(){
  ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
- <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button class="ghost" id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
+ <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
