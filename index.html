@@ -200,6 +200,7 @@ const APP_NEWS=[
  {v:'2026-12-12.4',t:'Nuevo: modo oscuro, fondos, tu apodo y una foto de perfil opcional. También puedes elegir qué paneles ver, con qué pantalla abrir la app y si quieres ver los montos primero en USD o en CUP.',to:'estilo'},
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
  {v:'2026-12-12.8',t:'Tu Inicio está más claro: arriba ves lo que necesita tu atención, cada pedido muestra una barra de avance y hay accesos rápidos a tus pedidos, a pagar y a tu fondo.'},
+ {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'}
 ];
 const APP_V=APP_NEWS.reduce((a,x)=>x.v>a?x.v:a,'');
@@ -378,7 +379,7 @@ function home(){
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>`;
  $('#up').onclick=()=>refresh(true);
 }
-const blankArt=()=>({nombre:'',enlace:'',tienda:'Amazon',otra:'',cantidad:'1',specs:[],menu:false,foto:''});
+const blankArt=()=>({nombre:'',enlace:'',tienda:'Amazon',otra:'',cantidad:'1',specs:[],menu:false,foto:'',spq:''});
 const SPECS=['Talla','Color','Modelo','Medida','Tamaño','Otras especificaciones'];
 const guessStore=u=>{const h=(String(u).match(/^(?:https?:\/\/)?([^\/?#\s]+)/i)||[])[1];if(!h)return '';const d=h.toLowerCase();
  if(/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/.test(d))return 'Amazon';
@@ -389,7 +390,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v37';
+const APP_VER='v38';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
@@ -470,6 +471,7 @@ async function shrink(file){
 }
 function newForm(){
  const arts=form.arts;
+ arts.forEach(a=>{if(!a.spq&&specText(a))a.spq='si'});
  if(form.prov&&!provList().includes(form.prov))form.prov='';
  app.innerHTML=`<h2>Hacer un pedido</h2>
  <p class="muted">Cuéntanos qué quieres. No se compra nada hasta que lo aprobemos.</p>
@@ -480,9 +482,11 @@ function newForm(){
   <div class="two"><div><label for="ti${i}">Tienda</label><select id="ti${i}" data-f="tienda" data-i="${i}">${['Amazon','Shein','Temu','Otra'].map(t=>`<option ${t===a.tienda?'selected':''}>${t}</option>`).join('')}</select></div>
   <div><label for="ca${i}">Cantidad</label><input id="ca${i}" data-f="cantidad" data-i="${i}" inputmode="numeric" value="${esc(a.cantidad)}"></div></div>
   <div id="ot${i}" ${a.tienda==='Otra'?'':'hidden'}><label for="on${i}">Nombre de la tienda (opcional)</label><input id="on${i}" data-f="otra" data-i="${i}" maxlength="30" autocomplete="off" placeholder="Ej.: DokiDoki" value="${esc(a.otra||'')}"></div>
-  ${a.specs.map((x,j)=>`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
+  <label>¿Tu artículo tiene especificaciones? <small>(talla, color, modelo…)</small></label>
+  <div class="seg" role="group" aria-label="¿Tiene especificaciones?"><button data-sq="${i}:si" class="${a.spq==='si'?'on':''}" aria-pressed="${a.spq==='si'}">Sí</button><button data-sq="${i}:no" class="${a.spq==='no'?'on':''}" aria-pressed="${a.spq==='no'}">No</button></div>
+  ${a.spq==='si'?`${a.specs.map((x,j)=>`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
   <button class="addspec" data-menu="${i}" aria-expanded="${a.menu}">+ Añadir especificación</button>
-  ${a.menu?`<div class="specmenu">${SPECS.filter(k=>k==='Otras especificaciones'||!a.specs.some(x=>x.k===k)).map(k=>`<button data-pick="${i}:${esc(k)}">${esc(k)}</button>`).join('')}</div>`:''}
+  ${a.menu?`<div class="specmenu">${SPECS.filter(k=>k==='Otras especificaciones'||!a.specs.some(x=>x.k===k)).map(k=>`<button data-pick="${i}:${esc(k)}">${esc(k)}</button>`).join('')}</div>`:''}`:''}
   ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
  </div>`).join('')}
  ${arts.length<10?'<button id="addart">+ Añadir otro artículo</button>':''}
@@ -493,6 +497,7 @@ function newForm(){
  app.querySelectorAll('[data-f="enlace"]').forEach(e=>{const sync=()=>{const t=guessStore(e.value),i=+e.dataset.i;if(t&&arts[i].tienda!==t){arts[i].tienda=t;const sel=$('#ti'+i);if(sel)sel.value=t;const o=$('#ot'+i);if(o)o.hidden=t!=='Otra'}};e.addEventListener('input',sync);e.addEventListener('change',sync)});
 
  $('#nota').oninput=e=>{form.nota=e.target.value};
+ app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
  app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.sx.split(':');arts[+i].specs.splice(+j,1);newForm()});
  app.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const a=arts[+b.dataset.menu];a.menu=!a.menu;newForm()});
@@ -513,6 +518,8 @@ function newForm(){
   if(!list.length)return say('Escribe el nombre de al menos un artículo.');
   if(list.some(a=>!a.nombre.trim()))return say('Ponle nombre a cada artículo para que sepamos qué es.');
   if(!(data.sucursal&&data.sucursal.fija)&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
+  const q0=list.find(a=>!a.spq),q1=list.find(a=>a.spq==='si'&&!specText(a)),qa=q0||q1;
+  if(qa){const k=arts.indexOf(qa);document.querySelectorAll('.art')[k].scrollIntoView({block:'center',behavior:'smooth'});return say(q0?`Responde si el artículo ${k+1} tiene especificaciones (Sí o No).`:`Escribe las especificaciones del artículo ${k+1} o marca "No".`)}
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
    await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov});
