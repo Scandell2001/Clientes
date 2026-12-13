@@ -181,6 +181,11 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const base=(()=>{let s=(typeof SERVIDOR==='string'?SERVIDOR:'').trim().replace(/\/+$/,'');return s&&!/^https?:\/\//.test(s)?'https://'+s:s})();
 let token=read('cliente-ficha'),data=read('cliente-datos'),offline=false,busy=false;
+/* Marca de la sucursal: el enlace que ella manda lleva su código (?s=…). Con él esta app se instala con su nombre y su icono. */
+const sucUrl=(()=>{try{return(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)}catch(e){return''}})();
+let sucId=sucUrl||read('cliente-suc')||'',brand=read('cliente-marca');
+if(!brand||brand.id!==sucId)brand=null;
+const MF0=(document.querySelector('link[rel=manifest]')||{getAttribute(){return''}}).getAttribute('href');
 let news=read('cliente-novedades')||[];
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 news.forEach(n=>{if(!n.id)n.id=nid()});
@@ -201,7 +206,8 @@ const APP_NEWS=[
  {v:'2026-12-12.4',t:'Tu personalización ahora se guarda en tu cuenta: la tendrás igual en cualquier teléfono. Además puedes elegir cuándo se archivan o se eliminan tus novedades.',to:'estilo'},
  {v:'2026-12-12.8',t:'Tu Inicio está más claro: arriba ves lo que necesita tu atención, cada pedido muestra una barra de avance y hay accesos rápidos a tus pedidos, a pagar y a tu fondo.'},
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
- {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'}
+ {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
+ {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'}
 ];
 const APP_V=APP_NEWS.reduce((a,x)=>x.v>a?x.v:a,'');
 function appNews(){
@@ -229,6 +235,53 @@ async function api(path,body,method){
   if(!e.status)e.message='Sin conexión con la tienda. Revisa tu internet.';
   throw e;
  }finally{clearTimeout(t)}
+}
+/* título, icono y manifest de la app según la sucursal: es lo que el teléfono copia al instalarla */
+function brandApply(){
+ const q=k=>document.querySelector(k),mf=q('link[rel=manifest]');
+ const b=brand&&brand.id===sucId&&base?brand:null;
+ if(mf&&MF0){
+  const href=b&&b.icono?`${base}/api/marca/${encodeURIComponent(b.id)}/manifest.webmanifest?app=${encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''))}&v=${encodeURIComponent(b.v||'')}`:MF0;
+  if(mf.getAttribute('href')!==href)mf.setAttribute('href',href);
+ }
+ let at=q('link[rel=apple-touch-icon]');
+ if(b&&b.icono){
+  if(!at){at=document.createElement('link');at.rel='apple-touch-icon';document.head.appendChild(at)}
+  at.href=`${base}/api/marca/${encodeURIComponent(b.id)}/icono.png?v=${encodeURIComponent(b.v||'')}`;
+ }else if(at)at.remove();
+ let tt=q('meta[name=apple-mobile-web-app-title]');
+ if(b){if(!tt){tt=document.createElement('meta');tt.name='apple-mobile-web-app-title';document.head.appendChild(tt)}tt.content=b.nombre}else if(tt)tt.remove();
+ document.title=b?b.nombre:'Mis pedidos';
+}
+/* encabezado: nombre y logo de quien te atiende */
+function drawHead(){
+ const t=(data&&data.tienda)||{};
+ const sc=(data&&data.sucursal)||(brand&&!data?{nombre:brand.nombre,marca:{color:brand.color,logo:brand.logo}}:null),sm=sc&&sc.marca||{};
+ $('#shop').textContent=sc?sc.nombre:(t.nombre||"Scandell's Store");
+ $('#logo').src=sc?(/^data:image\//.test(sm.logo||'')?sm.logo:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${hexOk(sm.color)?sm.color:'#d6336c'}"/><text x="32" y="44" font-size="34" font-family="Georgia,serif" font-weight="700" fill="#fff" text-anchor="middle">${esc((sc.nombre||'S').trim().charAt(0).toUpperCase())}</text></svg>`)):(String(t.logo||'').startsWith('data:image/')?t.logo:'icon-192.png');
+}
+async function loadBrand(){
+ const id=sucId;
+ if(!id||!base)return;
+ try{
+  const r=await fetch(`${base}/api/marca/${encodeURIComponent(id)}`,{cache:'no-store'}),d=await r.json().catch(()=>({}));
+  if(id!==sucId)return;
+  if(r.status===404){sucId='';brand=null;write('cliente-suc',null);write('cliente-marca',null);brandApply();drawHead();applyStyle();return}
+  if(!r.ok||!d.ok)return;
+  brand={id,nombre:d.nombre,color:d.color,lema:d.lema||'',logo:d.logo||'',icono:!!d.icono,v:d.v||''};
+  write('cliente-marca',brand);write('cliente-suc',id);
+  brandApply();drawHead();applyStyle();
+ }catch(e){}
+}
+/* ya con tu cuenta abierta, manda lo que dice el servidor: si eres cliente de una sucursal, su marca; si no, la de la tienda */
+function syncBrand(){
+ if(!data)return;
+ const sc=data.sucursal;
+ if(sc&&!sc.id)return;
+ const sid=sc&&sc.fija?sc.id:'';
+ if(sid===sucId)return;
+ sucId=sid;brand=null;write('cliente-suc',sid||null);write('cliente-marca',null);
+ if(sid)loadBrand();else{brandApply()}
 }
 function forget(){token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);write('cliente-prefs',null);write('cliente-estilo',null);location.hash=''}
 async function refresh(loud){
@@ -390,7 +443,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v38';
+const APP_VER='v39';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Muy grande',1.25]];
@@ -417,7 +470,7 @@ const lum=h=>{const[r,g,b]=rgb(h);return(.299*r+.587*g+.114*b)/255};
 function colorBase(){
  const e=estilo();
  if(hexOk(e.c))return e.c;
- const m=data&&data.sucursal&&data.sucursal.marca;
+ const m=(data&&data.sucursal&&data.sucursal.marca)||(brand&&!data?{color:brand.color}:null);
  return m&&hexOk(m.color)?m.color:'';
 }
 function applyStyle(){
@@ -907,10 +960,8 @@ addEventListener('touchend',e=>{
 },{passive:true});
 function show(){
  pruneNews();
- const t=(data&&data.tienda)||{};
- const sc=data&&data.sucursal,sm=sc&&sc.marca||{};
- $('#shop').textContent=sc?sc.nombre:(t.nombre||"Scandell's Store");
- $('#logo').src=sc?(/^data:image\//.test(sm.logo||'')?sm.logo:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${hexOk(sm.color)?sm.color:'#d6336c'}"/><text x="32" y="44" font-size="34" font-family="Georgia,serif" font-weight="700" fill="#fff" text-anchor="middle">${esc((sc.nombre||'S').trim().charAt(0).toUpperCase())}</text></svg>`)):(String(t.logo||'').startsWith('data:image/')?t.logo:'icon-192.png');
+ syncBrand();
+ drawHead();
  applyStyle();
  if(!base){app.innerHTML='<h2>Falta un paso</h2><p>La tienda todavía no ha puesto la dirección de su servidor.</p>';return}
  const h=location.hash;
@@ -949,7 +1000,8 @@ if(needLock())lockUp();
 appNews();
 applyStyle();
 if(token&&!location.hash&&estilo().inicio&&!sessionStorage.getItem('inicio-ok')){try{sessionStorage.setItem('inicio-ok','1')}catch(e){}location.hash=estilo().inicio}
-show();refresh();
+brandApply();
+show();refresh();loadBrand();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 
 /* Primera letra en mayúscula en los textos de la pantalla */
