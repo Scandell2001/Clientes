@@ -29,7 +29,8 @@ button:active,.btn:active{transform:translateY(3px)}
 button:disabled{opacity:.55}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
-input{width:100%;font:inherit;font-size:17px;padding:13px;border:1px solid var(--line2);border-radius:13px;background:var(--paper);color:var(--ink)}
+input,textarea{width:100%;font:inherit;font-size:17px;padding:13px;border:1px solid var(--line2);border-radius:13px;background:var(--paper);color:var(--ink)}
+textarea{resize:vertical;min-height:80px;margin-bottom:8px}
 .card{background:var(--glass);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin:0 0 11px}
 .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .totals .card{margin:0}
@@ -216,6 +217,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.4',t:'Ahora puedes revisar tus facturas de pedido: acéptalas, pide cambios (escribes qué quieres cambiar) o recházalas. La tienda lo ve al instante y te avisa cuando responde. Si cambia artículos o precios, te pide revisarla otra vez.'},
  {v:'2026-12-14.3',t:'Renovamos los botones de Mis pedidos y de tus solicitudes (Cancelar, Borrar y Archivar) para que se vean más claros y cómodos de tocar, en todos los colores y en modo oscuro.'},
  {v:'2026-12-14.2',t:'Ahora las facturas de pedido que pasan por tu sucursal te llegan completas: ves cuánto pagarías con Zelle o PayPal, en efectivo USD, en CUP o por transferencia, ya con los cargos que aplica tu sucursal. Mientras tu sucursal las revisa, verás "factura en preparación" en tu Inicio.'},
  {v:'2026-12-14.1',t:'Tu lista de solicitudes ahora es más ordenada: puedes borrar las que ya no están en marcha y archivar las que quieras (las ves en "Ver archivadas"). Al hacer un pedido puedes elegir por qué sucursal lo haces o hacerlo directo con la tienda. Tus facturas muestran completos los nombres de los artículos y las notas, y el encabezado de tu sucursal tiene un botón de "Información de contacto".'},
@@ -341,6 +343,12 @@ function changes(a,b){
    else if(p.paso!==o.paso)add(`Pedido ${n}: ${STEPS[p.paso]}`,n);
    if(p.rastreo&&p.rastreo!==o.rastreo)add(`Pedido ${n}: ya tiene número de rastreo`,n);
    if(o.factura&&p.factura.estado!==o.factura.estado)add(`Factura ${p.factura.numero}: ${stateName(p.factura.estado)}`,n);
+   if(p.factura.revision&&!p.cancelado){
+    const ra=o.factura&&o.factura.respuesta,rb=p.factura.respuesta;
+    if(!o.factura||!o.factura.revision)add(`Tu factura ${p.factura.numero} está lista: revísala y acéptala`,n);
+    else if(ra&&ra.vigente&&rb&&!rb.vigente)add(`La factura ${p.factura.numero} cambió: revísala otra vez`,n);
+    if(rb&&rb.resp&&(!ra||ra.resp!==rb.resp))add(`La tienda respondió sobre la factura ${p.factura.numero}`,n);
+   }
   }
   if(p.envio&&!o.envio)add(`Nueva factura de envío ${p.envio.numero}`,n);
   else if(p.envio&&o.envio&&p.envio.estado!==o.envio.estado)add(`Factura ${p.envio.numero}: ${stateName(p.envio.estado)}`,n);
@@ -405,7 +413,9 @@ function login(){
   }
  };
 }
-function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small>${p.factura&&!p.cancelado?`<span class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(7,Math.max(0,p.paso||0))/7*100)}%"></i></span>`:''}</div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
+const revOk=p=>{const r=p.factura&&p.factura.respuesta;return !!(r&&r.vigente)};
+const needsRev=p=>!!(p.factura&&p.factura.revision&&!p.cancelado&&!revOk(p));
+function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small>${needsRev(p)?'<small><b>⏳ Revisa tu factura</b></small>':''}${p.factura&&!p.cancelado?`<span class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(7,Math.max(0,p.paso||0))/7*100)}%"></i></span>`:''}</div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
 /* provincia y quién atiende en ella */
 function placeHead(){
  const b=data.sucursal,t=data.tienda||{},prov=data.provincia||((t.prov&&t.prov.propias&&t.prov.propias[0])||'Holguín');
@@ -422,6 +432,7 @@ function home(){
  const todo=[];
  if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
+ {const nr=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>needsRev(q));if(nr.length&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedido-${nr[0][1]}"><div><b>${nr.length} factura${nr.length>1?'s':''} por revisar</b><small>Acéptala o pide cambios</small></div></a>`)}
  if(d.preparando&&!hd('pedidos'))todo.push(`<div class="card go"><div><b>${d.preparando} factura${d.preparando>1?'s':''} en preparación</b><small>Tu sucursal está revisándo${d.preparando>1?'las':'la'} para que la veas completa. Te aparecerá en Mis pedidos.</small></div></div>`);
  if(pend&&!hd('solicitudes'))todo.push(`<a class="card go" href="#solicitudes"><div><span>Tus solicitudes</span><b>${pend} esperando respuesta</b></div></a>`);
  app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
@@ -456,7 +467,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v43';
+const APP_VER='v44';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -821,6 +832,33 @@ function invoice(title,f){
  ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>`).join('')}`:''}
  </div>`;
 }
+let revMode='',revN=-1;
+function reviewBox(p,n){
+ const f=p.factura;if(!f||!f.revision||p.cancelado)return '';
+ const r=f.respuesta,vig=!!(r&&r.vigente),mode=revN===n?revMode:'';
+ const resp=r&&r.resp?`<p class="note"><b>Respuesta de la tienda:</b> ${esc(r.resp)}</p>`:'';
+ if(vig&&r.estado==='aceptada')return `<div class="card"><b>✅ Aceptaste esta factura</b><small>El ${fdate(r.fecha)}. Si la tienda cambia artículos o precios, te pedirá revisarla otra vez.</small></div>`;
+ if(vig&&r.estado==='rechazada')return `<div class="card"><b>⛔ Rechazaste esta factura</b><small>El pedido se cancela. Si fue un error, escríbele a la tienda.</small></div>`;
+ const intro=!r?'<b>Revisa tu factura</b><small>Mira los artículos y precios. ¿Está todo bien?</small>'
+  :vig?`<b>✏️ Pediste cambios</b><p class="note">“${esc(r.mensaje||'')}”</p>${resp}<small>Te avisaremos cuando la tienda la actualice. Si ya está bien, puedes aceptarla.</small>`
+  :`<b>🔄 Esta factura cambió</b><small>Se actualizó después de tu respuesta. Revísala otra vez.</small>${resp}`;
+ const form=mode==='cambios'||mode==='rechazar'
+  ?`<label for="rvm">${mode==='cambios'?'¿Qué quieres cambiar? (obligatorio)':'¿Por qué la rechazas? (opcional)'}</label><textarea id="rvm" maxlength="300" rows="3" placeholder="${mode==='cambios'?'Ej.: Quiero la talla M y otro color':'Cuéntanos el motivo'}"></textarea><div class="acts"><button data-rv="volver">Volver</button><button class="${mode==='rechazar'?'dg':''}" data-rv="${mode}-ok">${mode==='cambios'?'Enviar cambios':'Sí, rechazar'}</button></div>`
+  :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p><div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
+  :`<div class="acts"><button data-rv="aceptar">✅ Aceptar</button><button data-rv="cambios">✏️ Pedir cambios</button>${vig?'':'<button class="dg" data-rv="rechazar">⛔ Rechazar</button>'}</div>${vig?'<div class="acts"><button class="dg" data-rv="rechazar">⛔ Rechazar</button></div>':''}`;
+ return `<div class="card" id="rvbox" style="border:2px solid var(--gold)">${intro}${form}</div>`;
+}
+function reviewBind(p,n){
+ app.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{
+  const a=b.dataset.rv;
+  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){revMode=a==='volver'?'':a;revN=n;return order(n)}
+  const accion=a.replace('-ok',''),mensaje=(app.querySelector('#rvm')||{value:''}).value.trim();
+  if(accion==='cambios'&&!mensaje)return say('Cuéntanos qué quieres cambiar.');
+  b.disabled=true;
+  try{await api('/api/factura/responder',{numero:p.factura.numero,accion,mensaje,ver:p.factura.revision.ver});revMode='';revN=-1;await refresh(true);say(accion==='aceptar'?'¡Gracias! Factura aceptada.':accion==='cambios'?'Enviamos tu petición a la tienda.':'Factura rechazada.')}
+  catch(e){b.disabled=false;say(/409|cambi/i.test(e.message)?'La factura cambió. Revísala de nuevo.':e.message);if(/409|cambi/i.test(e.message))await refresh(true)}
+ });
+}
 function order(n){
  const p=data.datos.pedidos[n];
  if(!p){location.hash='';return}
@@ -830,10 +868,12 @@ function order(n){
  ${p.demora?`<p class="note">${esc(p.demora)}</p>`:''}
  ${p.rastreo?`<p class="note">Rastreo: ${esc(p.rastreo)}</p>`:''}
  ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
+ ${reviewBox(p,n)}
  ${p.factura?invoice('Factura de Pedido',p.factura):''}
  ${p.envio?invoice('Factura de Envío',p.envio):''}
  ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
+ reviewBind(p,n);
 }
 function pay(){
  const ct=data.sucursal,list=(data.tienda.cuentas||[]).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
