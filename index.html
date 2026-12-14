@@ -128,6 +128,13 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid va
 .track i.now u{background:#fff;border:3px solid var(--gold)}.track i.now::before{background:var(--gold)}
 button.det{color:var(--ink);background:transparent;box-shadow:none;border:1px solid var(--line2);padding:9px;font-size:14px;margin-top:10px}
 button.ghost{background:transparent;box-shadow:none;border:0;color:#a32d22;font-size:13px;padding:8px;margin-top:4px}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;min-height:44px;padding:9px 10px;font-size:14px;font-weight:600;border-radius:14px;background:transparent;box-shadow:none;border:1px solid var(--line2);color:var(--ink)}
+.acts button svg{flex:none}
+.acts button:active{background:var(--gold-soft)}
+.acts button.dg{color:#a32d22;border-color:rgba(163,45,34,.35);background:rgba(163,45,34,.06)}
+body.dk .acts button.dg{color:#ffa39a;border-color:rgba(255,163,154,.4);background:rgba(255,163,154,.08)}
+button.bulk{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;background:var(--gold-soft);color:var(--ink);border:1px dashed rgba(184,145,47,.6);box-shadow:none;font-size:14px}
 .detl{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
 .detl h5{margin:12px 0 2px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dk)}
 .rq{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.rq b{min-width:28px;color:var(--dk)}
@@ -209,6 +216,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.3',t:'Renovamos los botones de Mis pedidos y de tus solicitudes (Cancelar, Borrar y Archivar) para que se vean más claros y cómodos de tocar, en todos los colores y en modo oscuro.'},
  {v:'2026-12-14.2',t:'Ahora las facturas de pedido que pasan por tu sucursal te llegan completas: ves cuánto pagarías con Zelle o PayPal, en efectivo USD, en CUP o por transferencia, ya con los cargos que aplica tu sucursal. Mientras tu sucursal las revisa, verás "factura en preparación" en tu Inicio.'},
  {v:'2026-12-14.1',t:'Tu lista de solicitudes ahora es más ordenada: puedes borrar las que ya no están en marcha y archivar las que quieras (las ves en "Ver archivadas"). Al hacer un pedido puedes elegir por qué sucursal lo haces o hacerlo directo con la tienda. Tus facturas muestran completos los nombres de los artículos y las notas, y el encabezado de tu sucursal tiene un botón de "Información de contacto".'},
  {v:'2026-12-13.3',t:'Revisamos y pulimos la app: las fechas de tus solicitudes salen correctas aunque las hagas de noche, el tamaño de letra más grande ahora se llama "Enorme" y la app aguanta mejor cualquier dato incompleto.'}
@@ -448,7 +456,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v42';
+const APP_VER='v43';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -611,8 +619,8 @@ function solView(){
   ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
   <button class="det" data-d="${esc(x.id)}" aria-expanded="${open}">${open?'Ocultar detalles':'Detalles'}</button>
   ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
-  ${x.estado==='pendiente'?`<button class="ghost" data-c="${esc(x.id)}">Cancelar solicitud</button>`:`<button class="ghost" data-b="${esc(x.id)}">Borrar de mi lista</button>`}
-  <button class="ghost" data-a="${esc(x.id)}" data-v="${x.archivada?'sacar':'archivar'}">${x.archivada?'Sacar del archivo':'Archivar'}</button></div>`;
+  <div class="acts">${x.estado==='pendiente'?`<button class="dg" data-c="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Cancelar</span></button>`:`<button class="dg" data-b="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Borrar</span></button>`}
+  <button data-a="${esc(x.id)}" data-v="${x.archivada?'sacar':'archivar'}">${x.archivada?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Sacar del archivo</span>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archivar</span>'}</button></div></div>`;
  };
  app.innerHTML=`<h2>Mis solicitudes</h2>
  <a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>
@@ -622,7 +630,7 @@ function solView(){
  const sv=app.querySelector('#solv');if(sv)sv.onclick=()=>{solVerArch=!solVerArch;solView()};
  app.querySelectorAll('[data-b],[data-a]').forEach(b=>b.onclick=async()=>{
   const borrar=!!b.dataset.b;
-  if(borrar&&!b.dataset.s){b.dataset.s=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.s;b.textContent='Borrar de mi lista'},3000);return}
+  if(borrar&&!b.dataset.s){b.dataset.s=1;const h0=b.innerHTML;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.s;b.innerHTML=h0},3000);return}
   try{await api('/api/solicitud/ordenar',{id:b.dataset.b||b.dataset.a,accion:borrar?'borrar':b.dataset.v});await refresh(true)}catch(err){say(err.message)}
  });
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const id=b.dataset.d;solOpen.has(id)?solOpen.delete(id):solOpen.add(id);solView()});
@@ -681,7 +689,7 @@ function ordersView(){
  <label>Precio (USD)</label><div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="pmn" inputmode="decimal" placeholder="Desde" value="${esc(PF.min)}"><input id="pmx" inputmode="decimal" placeholder="Hasta" value="${esc(PF.max)}"></div>
  <label for="pq">Buscar</label><input id="pq" type="search" placeholder="Número o artículo" value="${esc(PF.q)}">
  ${filtrando?'<button id="pclr" style="margin-top:10px">Quitar filtros</button>':''}</details>`:''}
- ${!arch&&entreg>1?`<button id="parch" style="margin-bottom:12px">Archivar los ${entreg} pedidos entregados y pagados</button>`:''}
+ ${!arch&&entreg>1?`<button id="parch" class="bulk" style="margin-bottom:12px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archivar los ${entreg} pedidos entregados y pagados</span></button>`:''}
  ${list.map(row).join('')||`<div class="card">${arch?'No tienes pedidos archivados.':filtrando?'Ningún pedido cumple esos filtros.':'Aún no tienes pedidos.'}</div>`}
  ${list.length&&all.length>2?`<p class="muted center">Desliza un pedido: un poco para ${arch?'devolverlo a tu lista':'archivarlo'}, hasta el final para quitarlo de tu historial. Tu tienda lo sigue guardando.</p>`:''}`;
  const redo=()=>ordersView();
