@@ -209,6 +209,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.2',t:'Ahora las facturas de pedido que pasan por tu sucursal te llegan completas: ves cuánto pagarías con Zelle o PayPal, en efectivo USD, en CUP o por transferencia, ya con los cargos que aplica tu sucursal. Mientras tu sucursal las revisa, verás "factura en preparación" en tu Inicio.'},
  {v:'2026-12-14.1',t:'Tu lista de solicitudes ahora es más ordenada: puedes borrar las que ya no están en marcha y archivar las que quieras (las ves en "Ver archivadas"). Al hacer un pedido puedes elegir por qué sucursal lo haces o hacerlo directo con la tienda. Tus facturas muestran completos los nombres de los artículos y las notas, y el encabezado de tu sucursal tiene un botón de "Información de contacto".'},
  {v:'2026-12-13.3',t:'Revisamos y pulimos la app: las fechas de tus solicitudes salen correctas aunque las hagas de noche, el tamaño de letra más grande ahora se llama "Enorme" y la app aguanta mejor cualquier dato incompleto.'}
 ];
@@ -413,6 +414,7 @@ function home(){
  const todo=[];
  if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
+ if(d.preparando&&!hd('pedidos'))todo.push(`<div class="card go"><div><b>${d.preparando} factura${d.preparando>1?'s':''} en preparación</b><small>Tu sucursal está revisándo${d.preparando>1?'las':'la'} para que la veas completa. Te aparecerá en Mis pedidos.</small></div></div>`);
  if(pend&&!hd('solicitudes'))todo.push(`<a class="card go" href="#solicitudes"><div><span>Tus solicitudes</span><b>${pend} esperando respuesta</b></div></a>`);
  app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
  ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
@@ -446,7 +448,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v41';
+const APP_VER='v42';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -808,7 +810,7 @@ function invoice(title,f){
  ${f.vence&&f.estado!=='Pagada'?`<div class="row"><span>Vence</span><span>${fdate(f.vence)}</span></div>`:''}
  ${f.tasa?`<small>${esc(f.tasa)}</small>`:''}
  ${f.nota?`<pre>${esc(f.nota)}</pre>`:''}
- ${(f.reglasCobro||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Cómo pagar</b></small>${f.reglasCobro.map(t=>`<small>${esc(t)}</small>`).join('')}`:''}
+ ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>`).join('')}`:''}
  </div>`;
 }
 function order(n){
