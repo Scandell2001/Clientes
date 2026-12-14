@@ -102,7 +102,8 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nw{position:relative;margin:0 0 11px;border-radius:18px;overflow:hidden;touch-action:pan-y}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
-.nc{position:relative;margin:0!important;background:var(--paper);display:flex;align-items:center;gap:10px;touch-action:pan-y}
+.nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
+.nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
 .nc a.nt{flex:1;min-width:0;color:inherit;text-decoration:none}
 .nc a.nt b{font-weight:600}
@@ -217,6 +218,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.5',t:'Novedades más simples: al marcar una como leída pasa a "Archivo (Leídas)". Ahora solo tienes "Marcar como leída" y "Eliminar", y un botón para marcar todas como leídas.',to:'novedades'},
  {v:'2026-12-14.4',t:'Ahora puedes revisar tus facturas de pedido: acéptalas, pide cambios (escribes qué quieres cambiar) o recházalas. La tienda lo ve al instante y te avisa cuando responde. Si cambia artículos o precios, te pide revisarla otra vez.'},
  {v:'2026-12-14.3',t:'Renovamos los botones de Mis pedidos y de tus solicitudes (Cancelar, Borrar y Archivar) para que se vean más claros y cómodos de tocar, en todos los colores y en modo oscuro.'},
  {v:'2026-12-14.2',t:'Ahora las facturas de pedido que pasan por tu sucursal te llegan completas: ves cuánto pagarías con Zelle o PayPal, en efectivo USD, en CUP o por transferencia, ya con los cargos que aplica tu sucursal. Mientras tu sucursal las revisa, verás "factura en preparación" en tu Inicio.'},
@@ -467,7 +469,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v44';
+const APP_VER='v45';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -515,7 +517,6 @@ const FONDOS=[['Suave','suave'],['Liso','liso'],['Puntos','puntos']];
 const EMOJIS=['','😊','🌸','✨','💛','🎀','🌟','🛍️','🔥'];
 const INICIOS=[['Inicio',''],['Pedidos','#pedidos'],['Pagos','#pagar'],['Novedades','#novedades']];
 const PANELES=[['debe','Por pagar'],['compras','Tus compras'],['fondo','Tu fondo'],['vip','Cliente VIP'],['regalos','Tus regalos'],['avisos','Aviso de novedades'],['solicitudes','Tus solicitudes'],['pedidos','Pedidos en curso'],['whatsapp','Botón de WhatsApp']];
-const ARCH=[['Nunca',0],['1 día',1],['3 días',3],['7 días',7],['30 días',30]];
 const ELIM=[['Nunca',0],['7 días',7],['30 días',30],['90 días',90]];
 function pruneNews(){
  const e=estilo(),now=Date.now(),D=864e5;let ch=false;
@@ -776,7 +777,6 @@ function styleView(){
  <p class="muted">Elige qué ves en tu Inicio. Puedes volver a activarlos aquí cuando quieras.</p>
  ${PANELES.map(([k,n])=>`<label class="card tg"><span style="color:var(--ink);font-size:15px">${n}</span><input type="checkbox" data-p="${k}" ${e.ocultos.includes(k)?'':'checked'}></label>`).join('')}
  <h3>Novedades</h3>
- <label>Pasar al archivo las novedades leídas después de</label>${seg('data-ar',ARCH.map(([n,v])=>[n,v]),e.arch)}
  <label>Eliminar las archivadas después de</label>${seg('data-el',ELIM.map(([n,v])=>[n,v]),e.elim)}
  <p class="muted">Las novedades que no has leído nunca se mueven solas.</p>
  <h3>Moneda principal</h3>${seg('data-mo',[['USD','USD'],['CUP','CUP']],e.moneda)}
@@ -908,29 +908,34 @@ function ago(iso){
  if(d<7)return `Hace ${d} días`;
  return fdate(iso);
 }
+/* leída = archivada: al marcarla pasa a "Archivo (Leídas)" */
+const readNews=n=>{n.r=true;if(!n.a){n.a=true;n.ad=new Date().toISOString()}};
 function newsView(){
+ let mig=false;for(const n of news)if(n.r&&!n.a){readNews(n);mig=true}if(mig)saveNews();
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch).sort((a,b)=>(Date.parse(b.d)||0)-(Date.parse(a.d)||0)),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
   const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b><small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
-  return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}${!n.r&&!n.a?'<button class="ok" data-ok>OK</button>':''}</div></div>`;
+  return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}<div class="nb">${!n.r&&!n.a?'<button class="ok" data-ok>Marcar como leída</button>':''}<button class="ok dl" data-del>Eliminar</button></div></div></div>`;
  };
  app.innerHTML=`<h2>Novedades</h2>
- <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes${nUn?` (${nUn})`:''}</button><button data-nt="archivo" class="${arch?'on':''}">Archivadas${nArch?` (${nArch})`:''}</button></div>
- ${!arch&&nUn>1?'<button id="allr" style="margin-bottom:12px">Marcar todas como leídas</button>':''}
- ${list.map(card).join('')||`<div class="card">${arch?'No tienes novedades archivadas.':'Todavía no hay novedades. Aquí verás los cambios de tus pedidos.'}</div>`}
- ${list.length?`<p class="muted center">Desliza una novedad: un poco para ${arch?'devolverla a Recientes':'archivarla'}, hasta el final para eliminarla.</p>`:''}`;
+ <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes${nUn?` (${nUn})`:''}</button><button data-nt="archivo" class="${arch?'on':''}">Archivo (Leídas)${nArch?` (${nArch})`:''}</button></div>
+ ${!arch&&nUn>0?'<button id="allr" style="margin-bottom:12px">Marcar todas como leídas</button>':''}
+ ${list.map(card).join('')||`<div class="card">${arch?'Todavía no tienes novedades leídas.':'Todavía no hay novedades. Aquí verás los cambios de tus pedidos.'}</div>`}
+ ${list.length?`<p class="muted center">Desliza una novedad: un poco ${arch?'':'para marcarla como leída, '}hasta el final para eliminarla.</p>`:''}`;
  app.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{newsTab=b.dataset.nt;newsView();drawTabs()});
- if($('#allr'))$('#allr').onclick=()=>{news.forEach(n=>{if(!n.a)n.r=true});saveNews();newsView();drawTabs()};
+ if($('#allr'))$('#allr').onclick=()=>{news.forEach(n=>{if(!n.a)readNews(n)});saveNews();newsView();drawTabs()};
  const get=id=>news.find(n=>n.id===id);
  app.querySelectorAll('.nw').forEach(w=>{
   const n=get(w.dataset.id);
   const ok=w.querySelector('[data-ok]');
-  if(ok)ok.onclick=()=>{n.r=true;saveNews();newsView();drawTabs()};
+  if(ok)ok.onclick=()=>{readNews(n);saveNews();newsView();drawTabs()};
+  const dl=w.querySelector('[data-del]');
+  if(dl)dl.onclick=()=>{const i=news.indexOf(n);news.splice(i,1);saveNews();undoBar('Novedad eliminada',()=>{news.splice(Math.min(i,news.length),0,n);saveNews();newsView();drawTabs()});newsView();drawTabs()};
   const lk=w.querySelector('a.nt');
-  if(lk)lk.addEventListener('click',()=>{n.r=true;saveNews()});
+  if(lk)lk.addEventListener('click',()=>{readNews(n);saveNews()});
   const nc=w.querySelector('.nc');
-  if(nc.dataset.go)nc.addEventListener('click',e=>{if(e.target.closest('a,button')||nc.dataset.moved)return;n.r=true;saveNews();location.hash=nc.dataset.go});
+  if(nc.dataset.go)nc.addEventListener('click',e=>{if(e.target.closest('a,button')||nc.dataset.moved)return;readNews(n);saveNews();location.hash=nc.dataset.go});
   swipeItem(w,n,arch);
  });
 }
@@ -939,11 +944,11 @@ function swipeItem(w,n,arch,act){
  const c=w.querySelector('.nc'),bg=w.querySelector('.nbg'),lab=bg.querySelector('span');
  const T1=70,T2=Math.min(190,w.offsetWidth*.5);
  let x0=0,y0=0,dx=0,on=false,lock=false;
- const zone=()=>Math.abs(dx)>=T2?2:Math.abs(dx)>=T1?1:0;
+ const zone=()=>Math.abs(dx)>=T2?2:arch&&!act?0:Math.abs(dx)>=T1?1:0;
  const paint=()=>{
   c.style.transform=`translateX(${dx}px)`;
   const z=zone();bg.classList.toggle('del',z===2);bg.classList.toggle('r',dx<0);
-  lab.textContent=z===2?'Eliminar':z===1?(arch?'Devolver':'Archivar'):'';
+  lab.textContent=z===2?'Eliminar':z===1?(act?(arch?'Devolver':'Archivar'):arch?'':'Marcar leída'):'';
  };
  const done=()=>{
   const z=zone();
@@ -957,8 +962,8 @@ function swipeItem(w,n,arch,act){
     news.splice(i,1);saveNews();
     undoBar('Novedad eliminada',()=>{news.splice(Math.min(i,news.length),0,n);saveNews();newsView();drawTabs()});
    }else{
-    const before=!!n.a;n.a=!before;n.ad=n.a?new Date().toISOString():'';saveNews();
-    undoBar(before?'Devuelta a Recientes':'Novedad archivada',()=>{n.a=before;saveNews();newsView();drawTabs()});
+    readNews(n);saveNews();
+    undoBar('Marcada como leída',()=>{n.r=false;n.a=false;n.ad='';saveNews();newsView();drawTabs()});
    }
    newsView();drawTabs();
   },180);
