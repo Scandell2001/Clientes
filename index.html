@@ -103,7 +103,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
-.paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
+.row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
 .nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
@@ -532,7 +532,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v47';
+const APP_VER='v48';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -912,7 +912,7 @@ function invoice(title,f){
  ${f.vence&&f.estado!=='Pagada'?`<div class="row"><span>Vence</span><span>${fdate(f.vence)}</span></div>`:''}
  ${f.tasa?`<small>${esc(f.tasa)}</small>`:''}
  ${f.nota?`<pre>${esc(f.nota)}</pre>`:''}
- ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.cargoMonto?`<small>${esc(o.base)} + cargo ${esc(o.cargoPct)}: ${esc(o.cargoMonto)}</small>`:o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>`).join('')}`:''}
+ ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.cargoMonto?'':o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>${o.cargoMonto?`<div class="row cg"><small>Factura</small><small>${esc(o.base)}</small></div><div class="row cg"><small>Cargo ${esc(o.cargoPct)}</small><small>+ ${esc(o.cargoMonto)}</small></div>`:''}`).join('')}`:''}
  </div>`;
 }
 let revMode='',revN=-1;
