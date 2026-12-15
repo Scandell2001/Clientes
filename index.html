@@ -104,6 +104,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
 .row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.bdrow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin:8px 0}.bdrow select,.bdrow input{margin:0;min-width:0}.bday{border:2px solid var(--gold);text-align:center}
+.cmpo{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.cmpo input{margin:4px 0 0;width:auto}.cmpo span{flex:1}.cmpo small{display:block}
 .paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
 .nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
@@ -226,6 +227,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.9',t:'Si tu pedido se demora más de lo prometido, la tienda te ofrece una compensación y tú eliges cómo recibirla: en efectivo, en tu fondo, como regalo o dejándola para la tienda. Además, en Mi cuenta puedes ver las tarifas por libra y cuánto tardan en promedio los envíos.',to:'cuenta'},
  {v:'2026-12-14.8',t:'Pedir cambios ahora es más fácil: en tu factura eliges qué quieres cambiar (método de pago, cantidad de un artículo, el artículo o el enlace, añadir un artículo u otra nota) y la tienda lo aplica enseguida. Además puedes poner tu cumpleaños en Mi cuenta para que te felicitemos ese día 🎂',to:'cuenta'},
  {v:'2026-12-14.7',t:'Ahora, al hacer un pedido, eliges cómo vas a pagar (uno o varios métodos) y ves la información de pago de tu sucursal. Tu factura mostrará solo los métodos que elijas; si quieres cambiarlos, usa "Pedir cambios".',to:'nuevo'},
  {v:'2026-12-14.6',t:'Ahora la app te avisa cuando te quedas sin internet: verás una franja arriba y seguirás viendo lo último guardado. Cuando vuelva la conexión, te lo dice.'},
@@ -497,6 +499,7 @@ function home(){
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
  const ready=live.filter(([p])=>p.paso===6).length,pend=(data.solicitudes||[]).filter(x=>x.estado==='pendiente').length;
  const todo=[];
+ {const cp=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>q.comp&&!q.comp.aplicada&&q.comp.estado!=='aplicada'&&!q.comp.elige);if(cp.length)todo.push(`<a class="card go fresh" href="#pedido-${cp[0][1]}"><div><b>Tienes una compensación por una demora</b><small>Elige cómo quieres recibirla</small></div></a>`)}
  {const bd=bdDays(data.cumple);if(bd&&bd.days===0)todo.push(`<div class="card bday"><b>🎂 ¡Feliz cumpleaños, ${esc(d.nombre)}!</b><small>${bd.age?`Hoy cumples ${bd.age} años. `:''}Gracias por ser parte de ${esc((data.sucursal&&data.sucursal.nombre)||(data.tienda&&data.tienda.nombre)||'nuestra tienda')}. Te deseamos un día lleno de alegría 💛</small></div>`)}
  if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
@@ -535,7 +538,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v50';
+const APP_VER='v51';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -748,6 +751,16 @@ function solView(){
   try{await api('/api/solicitud/cancelar',{id:b.dataset.c});await refresh(true)}catch(err){say(err.message)}
  });
 }
+function shipView(){
+ const l=(data.tienda&&data.tienda.envios)||[];
+ if(!l.length||data.sucursal){location.hash='#cuenta';return}
+ app.innerHTML=`<h2>Tarifas y tiempos de envío</h2>
+ <p class="muted">Precio por libra y el tiempo que han tardado, en promedio, los envíos que ya entregamos.</p>
+ ${l.map(x=>`<div class="card"><b>${esc(x.nombre)}</b><div class="two"><div><small>Por libra</small><b>${esc(x.precio)} USD</b></div><div><small>Tiempo promedio</small><b>${x.dias?'Unos '+x.dias+' día'+(x.dias>1?'s':''):'Te lo confirmamos'}</b></div></div></div>`).join('')}
+ ${data.datos.vip?'<div class="card perk">Como cliente VIP tienes una tarifa especial: te la aplicamos al hacer tu factura de envío.</div>':''}
+ <p class="muted">El tiempo cuenta desde que tu pedido llega a nuestro punto de envío en Miami hasta que lo recibes en Cuba. Si hay demora, te la compensamos: te avisamos aquí y eliges cómo recibirlo.</p>
+ <a class="btn" href="#cuenta">Volver a mi cuenta</a>`;
+}
 function vipView(){
  const v=data.datos.vip;
  if(!v){location.hash='';return}
@@ -842,6 +855,7 @@ function accountView(){
  <h3>Personalización</h3>
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
  <h3>Tienda</h3>
+ ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
@@ -1005,6 +1019,25 @@ function reviewBind(p,n){
   catch(e){b.disabled=false;say(/409|cambi/i.test(e.message)?'La factura cambió. Revísala de nuevo.':e.message);if(/409|cambi/i.test(e.message))await refresh(true)}
  });
 }
+/* compensación por demora: la tienda ofrece un bono y el cliente elige cómo recibirlo */
+const COMP_OPT=[['efectivo','En efectivo','Te lo entregamos en efectivo'],['fondo','En mi fondo','Se suma a tu fondo para tus próximas compras'],['regalo','Un regalo','Te preparamos un regalo por ese valor'],['propina','Dejarlo para la tienda','Lo dejas como propina para el negocio']];
+const compLabel=k=>(COMP_OPT.find(o=>o[0]===k)||[])[1]||'';
+function compBox(p,n){
+ const c=p.comp;if(!c)return '';
+ if(c.aplicada||c.estado==='aplicada')return `<div class="card"><b>Compensación por la demora: ${esc(c.monto)}</b><small>Ya quedó aplicada${c.elige?' ('+esc(compLabel(c.elige).toLowerCase())+')':''}. ¡Gracias por tu paciencia!</small></div>`;
+ return `<div class="card" id="cmpbox"><b>Tu pedido se demoró más de lo prometido</b><small>Para compensarte, la tienda te abona ${esc(c.monto)}. Elige cómo prefieres recibirlo:</small>
+ ${COMP_OPT.map(([k,t,d])=>`<label class="cmpo"><input type="radio" name="cmpk" value="${k}" ${c.elige===k?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}
+ <button id="cmpok">${c.elige?'Cambiar mi elección':'Confirmar mi elección'}</button></div>`;
+}
+function compBind(p,n){
+ const b=$('#cmpok');if(!b)return;
+ b.onclick=async()=>{
+  const k=(document.querySelector('input[name="cmpk"]:checked')||{}).value;
+  if(!k)return say('Elige cómo quieres recibirlo.');
+  b.disabled=true;
+  try{await api('/api/compensacion',{numero:p.factura.numero,opcion:k});p.comp.elige=k;write('cliente-datos',data);say('¡Listo! Avisamos a la tienda.');order(n)}catch(e){b.disabled=false;say(e.message)}
+ };
+}
 function order(n){
  const p=data.datos.pedidos[n];
  if(!p){location.hash='';return}
@@ -1014,12 +1047,13 @@ function order(n){
  ${p.demora?`<p class="note">${esc(p.demora)}</p>`:''}
  ${p.rastreo?`<p class="note">Rastreo: ${esc(p.rastreo)}</p>`:''}
  ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
+ ${compBox(p,n)}
  ${reviewBox(p,n)}
  ${p.factura?invoice('Factura de Pedido',p.factura):''}
  ${p.envio?invoice('Factura de Envío',p.envio):''}
  ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
- reviewBind(p,n);
+ reviewBind(p,n);compBind(p,n);
 }
 function pay(){
  const ct=data.sucursal,list=(data.tienda.cuentas||[]).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
@@ -1154,7 +1188,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#envios'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -1192,6 +1226,7 @@ function show(){
  if(h==='#pagar')return pay();
  if(h==='#pedidos')return ordersView();
  if(h==='#vip')return vipView();
+ if(h==='#envios')return shipView();
  if(h==='#nuevo')return $('#f-sol')?undefined:newForm();
  if(h==='#solicitudes')return solView();
  if(h==='#regalos')return giftsView();
