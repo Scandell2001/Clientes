@@ -123,7 +123,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid va
 .art .rm{width:auto;display:inline-block;float:right;padding:4px 10px;font-size:13px}
 .art .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .spec{margin-top:2px}.specrow{display:flex;gap:8px}.specrow input{flex:1;min-width:0}
-.specrow .x{width:46px;flex:none;margin:0;padding:0;font-size:15px;color:#a32d22}
+.specrow .ok,.specrow .e{width:46px;flex:none;margin:0;padding:0;font-size:18px}.specok .spv{flex:1;min-width:0;overflow-wrap:anywhere;align-self:center}.specrow .x{width:46px;flex:none;margin:0;padding:0;font-size:15px;color:#a32d22}
 .addspec{background:var(--gold-soft)!important;color:var(--dk);border:1px dashed rgba(184,145,47,.6)!important;box-shadow:none!important;font-size:14px}
 .specmenu{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .specmenu button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-radius:20px}
@@ -240,6 +240,9 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.95',t:'Al avisar tu pago puedes elegir el día y la hora en que pagarás lo que falta. La app te lo recuerda en Inicio con lo que te queda por pagar, y puedes cambiar la fecha desde el pedido.',to:'pedidos'},
+ {v:'2026-12-15.9',t:'Si la tienda elimina la factura de un pedido, su solicitud en "Mis solicitudes" se borra sola a las 24 horas y te avisamos con la hora. Si quieres conservarla, toca "Archivar". Además, al añadir una especificación a un artículo (talla, color…) hay un botón ✅ para confirmarla.',to:'solicitudes'},
+ {v:'2026-12-15.8',t:'Solo puedes quitar de tu app los pedidos ya terminados o cancelados. Si el artículo ya llegó a Cuba y solo falta pagar el envío, puedes limpiar el pedido y queda la factura de envío. Entra a un pedido para ver el botón.',to:'pedidos'},
  {v:'2026-12-15.7',t:'Ahora, al avisar tu pago, cuentas cuánto pagaste por cada método y qué hacer si te sobra o te falta (propina, fondo, pagar el resto después…). También puedes dejar una propina o pedir cancelar una factura.',to:'pedidos'},
  {v:'2026-12-15.6',t:'En tu pedido, junto a "Ya hice el pago" hay un botón "Ver dónde pagar" con las cuentas de tus métodos para copiarlas. Y al elegir Transferencia CUP en la tienda ahora ves su cargo extra.',to:'pedidos'},
  {v:'2026-12-15.5',t:'Nuevo en tus pedidos: cuando pagues, toca "Ya hice el pago" y la tienda lo verifica. Te avisaremos aquí cuando lo confirme.',to:'pedidos'},
@@ -329,7 +332,7 @@ window.addEventListener('hashchange',()=>{if(!NET.on||NET.back)netShow()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!NET.on)netCheck()});
 setInterval(()=>{if(!NET.on&&document.visibilityState==='visible')netCheck()},20000);
 if(!NET.on)netShow();
-setInterval(()=>{const b=document.getElementById('netbar');if(b&&!b.hidden)netEl()},800);
+setInterval(()=>{const b=document.getElementById('netbar');if(b&&!b.hidden&&!document.hidden)netEl()},800);
 /* una actualización borra la copia guardada: sin internet no se intenta, para no dejar la app sin abrir */
 async function netCanUpdate(){
  try{
@@ -404,7 +407,7 @@ async function refresh(loud){
  if(!token||busy||locked)return;
  busy=true;
  try{
-  const d=await api('/api/mis-datos');
+  const d=tidy(await api('/api/mis-datos'));
   const same=data&&JSON.stringify(data)===JSON.stringify(d);
   if(data&&!same){const ch=changes(data,d);if(ch.length){const now=new Date().toISOString();news=[...ch.map(c=>({...c,id:nid(),d:now,r:false})),...news].slice(0,60);write('cliente-novedades',news)}}
   data=d;offline=false;write('cliente-datos',d);syncPrefs(d.prefs);
@@ -516,7 +519,7 @@ function login(){
   try{
    const d=await api('/api/entrar',{telefono:$('#tel').value,pin:$('#pin').value.trim()});
    token=d.ficha;write('cliente-ficha',token);write('cliente-app-ver',APP_V);await setLock($('#pin').value.trim());stamp();
-   data=await api('/api/mis-datos');write('cliente-datos',data);syncPrefs(data.prefs);
+   data=await api('/api/mis-datos');write('cliente-datos',data);syncPrefs(data.prefs);data=tidy(data);
    offline=false;location.hash='';$('#msg').hidden=true;show();
   }catch(err){
    say(err.message);
@@ -550,6 +553,7 @@ function home(){
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
  {const nr=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>needsRev(q));if(nr.length&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedido-${nr[0][1]}"><div><b>${nr.length} factura${nr.length>1?'s':''} por revisar</b><small>Acéptala o pide cambios</small></div></a>`)}
  if(d.preparando&&!hd('pedidos'))todo.push(`<div class="card go"><div><b>${d.preparando} factura${d.preparando>1?'s':''} en preparación</b><small>Tu sucursal está revisándo${d.preparando>1?'las':'la'} para que la veas completa. Te aparecerá en Mis pedidos.</small></div></div>`);
+ promesas().forEach(x=>todo.push(`<a class="card go fresh" href="#pedido-${x.n}"><div><b>⏰ ${x.vencido?'Ya pasó la fecha que elegiste para pagar':'Recordatorio de pago'}</b><small>Te quedan ${esc(x.f.resta)}${x.f.restaCup?' ('+esc(x.f.restaCup)+')':''} de la factura ${esc(x.f.numero)}. ${x.vencido?'Dijiste que pagarías '+esc(x.when)+'.':'Dijiste que pagarías '+esc(x.when)+'.'} Toca para pagar o cambiar la fecha.</small></div></a>`));
  if(pend&&!hd('solicitudes'))todo.push(`<a class="card go" href="#solicitudes"><div><span>Tus solicitudes</span><b>${pend} esperando respuesta</b></div></a>`);
  app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
  ${offline?'<p class="note">Sin conexión: ves la última información guardada.</p>':''}
@@ -583,7 +587,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v58';
+const APP_VER='0.10.0 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -599,7 +603,7 @@ const bdText=v=>{const p=bdParse(v);return p?p.d+' de '+BD_MES[p.m-1]+(p.y?' de 
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
 const FUENTES=[['Estándar',''],['Elegante','f-ele'],['Redonda','f-red']];
-const PREF0={tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,pa:[],pe:[],ts:0};
+const PREF0={tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,pa:[],pe:[],pq:[],pp:{},ts:0};
 const estilo=()=>{const o=read('cliente-prefs')||(read('cliente-estilo')?{...read('cliente-estilo'),ts:1}:{});return Object.assign({},PREF0,o)};
 let pushT;
 function savePrefs(ch){
@@ -710,7 +714,7 @@ function newForm(){
   <div id="ot${i}" ${a.tienda==='Otra'?'':'hidden'}><label for="on${i}">Nombre de la tienda (opcional)</label><input id="on${i}" data-f="otra" data-i="${i}" maxlength="30" autocomplete="off" placeholder="Ej.: DokiDoki" value="${esc(a.otra||'')}"></div>
   <label>¿Tu artículo tiene especificaciones? <small>(talla, color, modelo…)</small></label>
   <div class="seg" role="group" aria-label="¿Tiene especificaciones?"><button data-sq="${i}:si" class="${a.spq==='si'?'on':''}" aria-pressed="${a.spq==='si'}">Sí</button><button data-sq="${i}:no" class="${a.spq==='no'?'on':''}" aria-pressed="${a.spq==='no'}">No</button></div>
-  ${a.spq==='si'?`${a.specs.map((x,j)=>`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
+  ${a.spq==='si'?`${a.specs.map((x,j)=>x.ok&&x.v.trim()?`<div class="spec specok"><div class="specrow"><span class="spv"><b>${x.k==='Otras especificaciones'?'Nota':esc(x.k)}:</b> ${esc(x.v)}</span><button class="e" data-se="${i}:${j}" aria-label="Editar ${esc(x.k)}">✏️</button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`:`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="ok" data-so="${i}:${j}" aria-label="Confirmar ${esc(x.k)}">✅</button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
   <button class="addspec" data-menu="${i}" aria-expanded="${a.menu}">+ Añadir especificación</button>
   ${a.menu?`<div class="specmenu">${SPECS.filter(k=>k==='Otras especificaciones'||!a.specs.some(x=>x.k===k)).map(k=>`<button data-pick="${i}:${esc(k)}">${esc(k)}</button>`).join('')}</div>`:''}`:''}
   ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
@@ -735,6 +739,10 @@ function newForm(){
  app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=PAYM.filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
  app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
+ const specOk=(i,j)=>{const x=arts[i].specs[j];if(!x.v.trim())return say('Escribe el valor primero.');x.ok=true;newForm()};
+ app.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.so.split(':');specOk(+i,+j)});
+ app.querySelectorAll('[data-sp]').forEach(e=>e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();const [i,j]=e.dataset.sp.split(':');specOk(+i,+j)}});
+ app.querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.se.split(':');arts[+i].specs[+j].ok=false;newForm();const l=document.querySelector('[id="sp'+i+'_'+j+'"]');if(l)l.focus()});
  app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.sx.split(':');arts[+i].specs.splice(+j,1);newForm()});
  app.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const a=arts[+b.dataset.menu];a.menu=!a.menu;newForm()});
  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.pick.split(':');const a=arts[+i];a.specs.push({k,v:''});a.menu=false;newForm();const l=document.querySelectorAll('.art')[+i].querySelectorAll('[data-sp]');l[l.length-1].focus()});
@@ -785,8 +793,14 @@ const SOL={pendiente:['Recibida','Recibida'],aprobada:['Aprobada','Aprobada'],re
 const solOpen=new Set();
 function byStore(arts){const g={};arts.forEach(a=>{const k=a.tienda==='Otra'&&a.otra?a.otra:(a.tienda||'Otra');(g[k]=g[k]||[]).push(a)});return Object.entries(g)}
 let solVerArch=false;
+/* "hoy a las 3:40 p. m." / "mañana a las…" / "el 17/12 a las…" */
+function cuando(iso){
+ const d=new Date(iso);if(isNaN(d))return '';
+ const h=d.toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'}),a=new Date(),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+ return (dd<=0?'hoy':dd===1?'mañana':'el '+fdate(iso))+' a las '+h;
+}
 function solView(){
- const todas=data.solicitudes||[],nArch=todas.filter(x=>x.archivada).length,list=todas.filter(x=>!!x.archivada===solVerArch);
+ const todas=(data.solicitudes||[]).filter(x=>x.archivada||!x.borrarEn||Date.parse(x.borrarEn)>Date.now()),nArch=todas.filter(x=>x.archivada).length,list=todas.filter(x=>!!x.archivada===solVerArch);
  const card=x=>{
   const [t,c]=SOL[x.estado]||[x.estado,''];
   const who=x.etapa==='sucursal'?(data.sucursal?data.sucursal.nombre:'tu sucursal'):'la tienda';
@@ -795,7 +809,8 @@ function solView(){
   return `<div class="card sol"><div class="solh"><div class="solbadge">${x.n}</div><div class="solt"><b>${esc(x.destinoNombre||(x.etapa==='sucursal'&&data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre)||'Scandell\'s Store'))}</b><small>${x.n===1?'1 artículo':x.n+' artículos'} · ${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
   <div class="track">${steps.map(([n,s])=>`<i class="${s===1?'on':s===2?'now':''}"><u></u>${esc(n)}</i>`).join('')}</div>
   ${x.estado==='pendiente'?`<small>La está revisando ${esc(who)}.</small>`:''}
-  ${x.estado==='aprobada'?'<small>Tu pedido ya aparece en tu lista de pedidos.</small>':''}
+  ${x.estado==='aprobada'&&!x.borrarEn?'<small>Tu pedido ya aparece en tu lista de pedidos.</small>':''}
+  ${x.borrarEn&&!x.archivada?`<p class="note">🕒 Este estado se eliminará automáticamente ${esc(cuando(x.borrarEn))}, porque se eliminó la factura de este pedido. ¿Quieres conservarlo?</p><button data-a="${esc(x.id)}" data-v="archivar" class="keep">Archivar para conservarlo</button>`:''}
   ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
   <button class="det" data-d="${esc(x.id)}" aria-expanded="${open}">${open?'Ocultar detalles':'Detalles'}</button>
   ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${(x.metodos||[]).length?`<p class="muted" style="margin:8px 0 0">Pago: ${x.metodos.map(esc).join(', ')}</p>`:''}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
@@ -855,6 +870,21 @@ const pedEspera=p=>{if(!p.factura||p.cancelado||p.paso>=7)return -1;const t=Date
 const ESTADOS=[['Todos','todos'],['En camino','camino'],['Listos','listo'],['Entregados','entregado'],['Por pagar','pagar'],['Cancelados','cancelado']];
 const ORDENES=[['Más recientes','fecha-desc'],['Más antiguos','fecha-asc'],['Precio: mayor a menor','precio-desc'],['Precio: menor a mayor','precio-asc'],['Lo que más debo','debe-desc'],['Más tiempo esperando','espera-desc'],['Menos tiempo esperando','espera-asc'],['Por número','num']];
 const estOk=(p,e)=>e==='todos'||(e==='camino'&&p.factura&&!p.cancelado&&p.paso<6)||(e==='listo'&&p.factura&&!p.cancelado&&p.paso===6)||(e==='entregado'&&p.factura&&!p.cancelado&&p.paso>=7)||(e==='pagar'&&pedDebe(p)>0)||(e==='cancelado'&&p.cancelado);
+/* qué puede quitar el cliente de su app: solo lo que ya terminó. La tienda y la sucursal conservan todo su registro */
+function removable(p){
+ if(p.cancelado)return{ok:true};
+ const fr=p.factura?parseFloat(p.factura.resta)||0:0,en=p.envio?parseFloat(p.envio.resta)||0:0;
+ if(p.factura&&p.envio&&p.paso>=5&&fr<=0.001&&en>0.001)return{ok:false,partial:true,why:'El artículo ya está en Cuba. Puedes limpiar el pedido; la factura de envío se queda hasta que la pagues.'};
+ if(fr+en>0.001)return{ok:false,why:'Tiene un saldo pendiente. Cuando lo pagues podrás quitarlo.'};
+ if(p.factura&&p.paso<7)return{ok:false,why:'Este pedido sigue en marcha. Si ya no lo quieres, pide cancelarlo desde su factura.'};
+ return{ok:true};
+}
+/* "limpiar" un pedido cuyo artículo ya llegó: deja solo la factura de envío pendiente */
+function tidy(d){
+ const pq=new Set(estilo().pq||[]);
+ if(d&&d.datos&&pq.size)d.datos.pedidos=d.datos.pedidos.map(p=>p.factura&&p.envio&&pq.has(p.factura.numero)?{...p,factura:null}:p);
+ return d;
+}
 function ordersView(){
  const d=data.datos,E=estilo(),pa=new Set(E.pa),pe=new Set(E.pe);
  const all=d.pedidos.map((p,n)=>({p,n,k:key(p)})).filter(x=>x.p.factura||x.p.envio).filter(x=>!pe.has(x.k));
@@ -900,7 +930,8 @@ function ordersView(){
  app.querySelectorAll('.nw').forEach(w=>{
   const k=w.dataset.k;
   swipeItem(w,null,arch,z=>{
-   const e=estilo();
+   const e=estilo(),it=all.find(x=>x.k===k),rm=it?removable(it.p):{ok:true};
+   if(!rm.ok&&!arch){say(rm.why);redo();return}
    if(z===2){const before={pa:e.pa,pe:e.pe};savePrefs({pe:[...e.pe,k].slice(-250),pa:e.pa.filter(v=>v!==k)});undoBar('Pedido quitado de tu historial',()=>{savePrefs(before);redo()})}
    else{const had=e.pa.includes(k);savePrefs({pa:had?e.pa.filter(v=>v!==k):[...e.pa,k].slice(-250)});undoBar(had?'Devuelto a tu lista':'Pedido archivado',()=>{savePrefs({pa:e.pa});redo()})}
    redo();
@@ -1172,6 +1203,12 @@ const parseN=s=>parseFloat(String(s||'').replace(/[^\d.]/g,''))||0;
 const PG_K={pagado:'Ya pagué todo',parcial:'Pagué una parte',propina:'Quiero dejar una propina o donación',cancelar:'Quiero cancelar esta factura'};
 const PG_SOBRA={propina:'Dejarlo como propina',fondo:'Añadirlo a mi fondo',devolver:'Que me lo devuelvan',otra:'Otra cosa (la explico en la nota)'};
 const PG_FALTA={despues:'Pago el resto después',fondo:'Completar con mi fondo',ahora:'Voy a pagar la diferencia ahora',ajuste:'Pedir un ajuste (lo explico en la nota)'};
+/* recordatorios: "pago el resto el viernes a las 3:00 p. m." */
+function promesas(){
+ const pp=estilo().pp||{},out=[];
+ (data.datos.pedidos||[]).forEach((p,n)=>[p.factura,p.envio].forEach(f=>{if(f&&pp[f.numero]&&!p.cancelado&&parseFloat(f.resta)>0.001)out.push({f,n,iso:pp[f.numero],when:cuando(pp[f.numero]),vencido:Date.parse(pp[f.numero])<Date.now()})}));
+ return out;
+}
 function pgRate(f){const m=/=\s*([\d.,]+)\s*CUP/.exec(f.tasa||'');if(m)return parseN(m[1]);const ct=data.sucursal||{},t=data.tienda||{};return parseN(ct.tasa||t.tasa)}
 function pgPct(f){const o=(f.opcionesPago||[]).find(x=>/^Transferencia/.test(x.metodo)&&x.cargoPct);return o?parseN(o.cargoPct):Number(data.tienda&&data.tienda.transferPct)||0}
 function payBox(p,n){
@@ -1182,6 +1219,7 @@ function payBox(p,n){
   const ok=(f.respuesta&&f.respuesta.metodos||[]).filter(m=>PAYM.includes(m)),pm=(p.metodos||[]).filter(m=>PAYM.includes(m)),ms=ok.length?ok:pm.length?pm:payOpts(f);
   const all=ms.concat(PAYM.filter(m=>!ms.includes(m)));
   return `<div class="card" data-pg="${N}" data-due="${parseN(f.resta)}" data-rate="${pgRate(f)}" data-tp="${pgPct(f)}" data-all="${esc(all.join('|'))}"><b>Resumen de mi pago</b><small>Factura ${N}. Debes ${esc(f.resta||'')}${f.restaCup?' ('+esc(f.restaCup)+')':''}. Cuéntale a la tienda lo que hiciste; ella lo verifica y lo registra.</small>
+   ${(estilo().pp||{})[f.numero]?`<p class="note">⏰ Dijiste que pagarías ${esc(cuando(estilo().pp[f.numero]))}.</p><label for="pgr${N}">Cambiar fecha y hora del pago</label><div class="specrow"><input id="pgr${N}" type="datetime-local" value="${esc(estilo().pp[f.numero])}"><button type="button" data-pgr="${N}" style="flex:0 0 auto;margin:0">Guardar</button></div>`:''}
    <label for="pgk${N}">¿Qué quieres hacer?</label><select id="pgk${N}">${Object.entries(PG_K).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
    <div id="pgb${N}"><div id="pgl${N}"></div><button type="button" data-pgadd="${N}">+ Añadir otro método</button><p class="note" id="pgs${N}"></p><div id="pgd${N}"></div></div>
    <label for="pgn${N}">Nota (opcional)</label><input id="pgn${N}" maxlength="150" placeholder="Ej.: referencia o aclaración">
@@ -1203,6 +1241,7 @@ function payBind(){
   box.hidden=false;b.textContent='Ocultar cuentas';
   box.querySelectorAll('[data-cp2]').forEach(x=>x.onclick=()=>navigator.clipboard.writeText(l[+x.dataset.cp2].info).then(()=>say('Copiado.')).catch(()=>say('Mantén el dedo sobre el texto para copiarlo.')));
  });
+ app.querySelectorAll('[data-pgr]').forEach(b=>b.onclick=()=>{const N=b.dataset.pgr,v=app.querySelector('[id="pgr'+N+'"]').value;if(!v)return say('Elige día y hora.');const e=estilo();savePrefs({pp:{...(e.pp||{}),[N]:v}});say('Fecha guardada.');show()});
  app.querySelectorAll('[data-pg]').forEach(box=>{
   const N=box.dataset.pg,due=+box.dataset.due,rate=+box.dataset.rate,tp=+box.dataset.tp,all=box.dataset.all.split('|');
   const q=id=>box.querySelector('[id="'+id+N+'"]');
@@ -1231,7 +1270,7 @@ function payBind(){
    if(Math.abs(dif)<0.01){s.textContent='✅ Justo lo que debes ('+fm(due)+' USD).';d.innerHTML='';return}
    const opts=dif>0?PG_SOBRA:PG_FALTA,cu=rate?' (≈ '+Math.round(Math.abs(dif)*rate).toLocaleString('en-US')+' CUP)':'';
    s.textContent=dif>0?'Te sobran '+fm(dif)+' USD'+cu+'. ¿Qué hacemos con ese dinero?':'Te faltan '+fm(-dif)+' USD'+cu+'. ¿Cómo lo resolvemos?';
-   d.innerHTML=`<label for="pgo${N}">${dif>0?'Lo que sobra':'Lo que falta'}</label><select id="pgo${N}">${Object.entries(opts).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>${dif<0?`<div id="pgf${N}"><label for="pgq${N}">¿Cuándo pagas el resto? (opcional)</label><input id="pgq${N}" maxlength="30" placeholder="Ej.: el viernes"></div>`:''}`;
+   d.innerHTML=`<label for="pgo${N}">${dif>0?'Lo que sobra':'Lo que falta'}</label><select id="pgo${N}">${Object.entries(opts).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>${dif<0?`<div id="pgf${N}"><label for="pgq${N}">¿Cuándo pagas el resto? Elige día y hora (opcional)</label><input id="pgq${N}" type="datetime-local" min="${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16)}"></div>`:''}`;
    if(prev&&opts[prev])d.querySelector('select').value=prev;
    const so=d.querySelector('select'),fq=d.querySelector('[id="pgf'+N+'"]'),sw=()=>{if(fq)fq.hidden=so.value!=='despues'};so.onchange=sw;sw();
   };
@@ -1245,10 +1284,28 @@ function payBind(){
    const so=q('pgd').querySelector('select'),t=sum();
    btn.disabled=true;
    try{await api('/api/pago/avisar',{numero:N,motivo:kk==='pagado'&&used.length&&t<due-0.01?'parcial':kk,metodo:rows[0].m,nota:q('pgn').value.trim(),detalle:kk==='cancelar'?{}:{lineas,usd:t,dif:used.length&&kk!=='propina'?t-due:0,destino:kk==='propina'?'':(so?so.value:''),tasa:rate,fechaResto:q('pgq')?q('pgq').value.trim():''}});
-    say(kk==='cancelar'?'Listo, la tienda revisará tu petición.':'Listo, avisamos a la tienda.');await refresh(true)}
+    const fq=q('pgq')&&q('pgq').value;if(so&&so.value==='despues'&&fq&&kk!=='cancelar'&&kk!=='propina'){const e=estilo(),pp={...(e.pp||{}),[N]:fq};savePrefs({pp:Object.fromEntries(Object.entries(pp).slice(-30))})}
+    say(kk==='cancelar'?'Listo, la tienda revisará tu petición.':fq&&so&&so.value==='despues'?'Listo. Te recordaré el pago en la fecha que elegiste.':'Listo, avisamos a la tienda.');await refresh(true)}
    catch(e){btn.disabled=false;say(e.message)}
   };
  });
+}
+function removeBox(p){
+ const r=removable(p);
+ if(r.ok)return `<div class="card"><b>Quitar de mi app</b><small>Se guarda en tu Archivo y puedes recuperarlo. La tienda conserva su registro.</small><button data-rm="ok" id="rmk">Quitar este pedido</button></div>`;
+ if(r.partial)return `<div class="card"><b>Limpiar pedido</b><small>${esc(r.why)}</small><button data-rm="part" id="rmk">Limpiar el pedido</button></div>`;
+ return `<div class="card"><b>Quitar de mi app</b><small>${esc(r.why)}</small></div>`;
+}
+function removeBind(p,n){
+ const b=app.querySelector('#rmk');if(!b)return;
+ let armed=false;
+ b.onclick=()=>{
+  if(!armed){armed=true;b.textContent='Toca otra vez para confirmar';setTimeout(()=>{if(b.isConnected){armed=false;b.textContent=b.dataset.rm==='part'?'Limpiar el pedido':'Quitar este pedido'}},4000);return}
+  const e=estilo(),k=key(p);
+  if(b.dataset.rm==='part'){savePrefs({pq:[...(e.pq||[]),k].slice(-250)});data=tidy(data);write('cliente-datos',data)}
+  else savePrefs({pa:[...e.pa.filter(v=>v!==k),k].slice(-250)});
+  say(b.dataset.rm==='part'?'Pedido limpio. Queda la factura de envío.':'Quitado. Lo encuentras en Archivados.');location.hash='#pedidos';
+ };
 }
 function order(n){
  const p=data.datos.pedidos[n];
@@ -1264,9 +1321,10 @@ function order(n){
  ${payBox(p,n)}
  ${p.factura?invoice('Factura de Pedido',p.factura):''}
  ${p.envio?invoice('Factura de Envío',p.envio):''}
+ ${removeBox(p)}
  ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
- reviewBind(p,n);compBind(p,n);payBind();
+ reviewBind(p,n);compBind(p,n);payBind();removeBind(p,n);
 }
 function pay(){
  const ct=data.sucursal,list=(data.tienda.cuentas||[]).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
