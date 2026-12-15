@@ -113,6 +113,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
+.msgb{display:block;white-space:pre-line;font-weight:400;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
 .nc a.nt{flex:1;min-width:0;color:inherit;text-decoration:none}
 .nc a.nt b{font-weight:600}
 .nc button.ok{width:auto;flex:none;padding:8px 14px;font-size:14px}
@@ -239,6 +240,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.5',t:'Nuevo en tus pedidos: cuando pagues, toca "Ya hice el pago" y la tienda lo verifica. Te avisaremos aquí cuando lo confirme.',to:'pedidos'},
  {v:'2026-12-15.4',t:'Nuevo en Cuenta: únete al grupo de WhatsApp (o pide el enlace a tu sucursal) e invita a un amigo. Toca el logo para verlo en grande. Al aceptar una factura de envío, verás solo los métodos de pago que la tienda acepta.',to:'cuenta'},
  {v:'2026-12-15.3',t:'Ahora también revisas tu factura de envío: puedes aceptarla, pedir cambios o rechazarla, y marcar cómo la vas a pagar.',to:'pedidos'},
  {v:'2026-12-15.2',t:'Nuevo diseño: hacer un pedido ahora es en 3 pasos (artículos, pago y revisar), con barra de progreso y botón de enviar siempre visible. El Inicio muestra primero lo importante para ti, y los textos son más fáciles de leer.',to:'nuevo'},
@@ -462,6 +464,9 @@ function changes(a,b){
  if(b.datos.vip&&!a.datos.vip)out.push({t:'¡Ahora eres cliente VIP!',to:'vip'});
  const og=new Set((a.datos.regalos||[]).map(g=>g.fecha+g.titulo));
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
+ const oi=new Set((a.datos.mensajes||[]).map(m=>m.id));
+ for(const m of b.datos.mensajes||[])if(!oi.has(m.id))out.push({t:'💬 Mensaje de '+((b.sucursal&&b.sucursal.nombre)||(b.tienda&&b.tienda.nombre)||'la tienda'),m:m.t,to:'pedidos'});
+ for(const q of b.datos.pedidos){const o=old.get(key(q));for(const [k,f] of [['factura',q.factura],['envio',q.envio]]){const g=o&&o[k];if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado==='confirmado')out.push({t:`La tienda confirmó tu pago de la factura ${f.numero} ✅`,k:key(q)})}}
  const fa=(a.datos.fondo||{}).texto,fb=(b.datos.fondo||{}).texto;
  if(b.datos.fondo&&fa!==fb)out.push({t:`Tu fondo ahora es ${fb}`,to:'fondo'});
  return out;
@@ -576,7 +581,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v55';
+const APP_VER='v56';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1158,6 +1163,26 @@ function compBind(p,n){
   try{await api('/api/compensacion',{numero:p.factura.numero,opcion:k});p.comp.elige=k;write('cliente-datos',data);say('¡Listo! Avisamos a la tienda.');order(n)}catch(e){b.disabled=false;say(e.message)}
  };
 }
+/* "Ya hice el pago": el cliente avisa y la tienda lo verifica */
+function payBox(p,n){
+ if(p.cancelado)return '';
+ return [p.factura,p.envio].filter(f=>f&&['Pendiente','Parcial','Vencida'].includes(f.estado)&&(!f.revision||respOk(f)&&f.respuesta.estado==='aceptada')).map(f=>{
+  const a=f.pagoAviso;
+  if(a&&a.estado==='pendiente')return `<div class="card"><b>💰 Avisaste de tu pago</b><small>Factura ${esc(f.numero)}${a.metodo?' · '+esc(a.metodo):''} · ${esc(fdate(a.fecha))}. La tienda lo está verificando; te avisaremos aquí.</small></div>`;
+  const ok=(f.respuesta&&f.respuesta.metodos||[]).filter(m=>PAYM.includes(m)),pm=(p.metodos||[]).filter(m=>PAYM.includes(m)),ms=ok.length?ok:pm.length?pm:payOpts(f);
+  return `<div class="card" data-pg="${esc(f.numero)}"><b>¿Ya hiciste el pago?</b><small>Factura ${esc(f.numero)}. Avísale a la tienda para que lo verifique.</small>
+   <label for="pgm${esc(f.numero)}">¿Con qué método pagaste?</label><select id="pgm${esc(f.numero)}">${ms.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
+   <label for="pgn${esc(f.numero)}">Nota (opcional)</label><input id="pgn${esc(f.numero)}" maxlength="150" placeholder="Ej.: pagué la mitad">
+   <button class="pri" data-pgx="${esc(f.numero)}">Ya hice el pago</button></div>`;
+ }).join('');
+}
+function payBind(){
+ app.querySelectorAll('[data-pgx]').forEach(b=>b.onclick=async()=>{
+  const num=b.dataset.pgx;b.disabled=true;
+  try{await api('/api/pago/avisar',{numero:num,metodo:app.querySelector('[id="pgm'+num+'"]').value,nota:app.querySelector('[id="pgn'+num+'"]').value.trim()});say('Listo, avisamos a la tienda de tu pago.');await refresh(true)}
+  catch(e){b.disabled=false;say(e.message)}
+ });
+}
 function order(n){
  const p=data.datos.pedidos[n];
  if(!p){location.hash='';return}
@@ -1169,11 +1194,12 @@ function order(n){
  ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
  ${compBox(p,n)}
  ${reviewBox(p,n)}
+ ${payBox(p,n)}
  ${p.factura?invoice('Factura de Pedido',p.factura):''}
  ${p.envio?invoice('Factura de Envío',p.envio):''}
  ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
- reviewBind(p,n);compBind(p,n);
+ reviewBind(p,n);compBind(p,n);payBind();
 }
 function pay(){
  const ct=data.sucursal,list=(data.tienda.cuentas||[]).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
@@ -1215,7 +1241,7 @@ function newsView(){
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch).sort((a,b)=>(Date.parse(b.d)||0)-(Date.parse(a.d)||0)),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
   const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
-  const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b><small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
+  const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b>${n.m?`<span class="msgb">${esc(n.m)}</span>`:''}<small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}<div class="nb">${!n.r&&!n.a?'<button class="ok" data-ok>Marcar como leída</button>':''}<button class="ok dl" data-del>Eliminar</button></div></div></div>`;
  };
  app.innerHTML=`<h2>Novedades</h2>
