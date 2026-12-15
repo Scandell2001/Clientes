@@ -103,6 +103,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
+.nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
 .nc a.nt{flex:1;min-width:0;color:inherit;text-decoration:none}
@@ -167,6 +168,11 @@ body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 
 .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:12px 14px;font-size:15px;color:var(--ink)}
 .tg input{width:22px;height:22px;flex:none;accent-color:var(--g2);padding:0}
 .seg button.on{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--on);box-shadow:0 3px 0 var(--g3)}
+#netbar{flex:0 0 calc(100% + 32px);box-sizing:border-box;order:99;margin:6px -16px -12px;padding:7px 16px;font:600 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#5b4a1e;color:#fff4d1}
+#netbar[hidden]{display:none}#netbar.on{background:#1f5f3a;color:#e6ffee}
+#netbar.fx{position:fixed;top:0;left:0;right:0;margin:0;z-index:60;padding-top:calc(7px + env(safe-area-inset-top,0px))}
+#netbar button{background:rgba(255,255,255,.16);color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:3px 12px;font:600 12px system-ui,sans-serif;min-height:28px;width:auto;flex:none;box-shadow:none}
+header.hasnet{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -218,6 +224,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.6',t:'Ahora la app te avisa cuando te quedas sin internet: verás una franja arriba y seguirás viendo lo último guardado. Cuando vuelva la conexión, te lo dice.'},
  {v:'2026-12-14.5',t:'Novedades más simples: al marcar una como leída pasa a "Archivo (Leídas)". Ahora solo tienes "Marcar como leída" y "Eliminar", y un botón para marcar todas como leídas.',to:'novedades'},
  {v:'2026-12-14.4',t:'Ahora puedes revisar tus facturas de pedido: acéptalas, pide cambios (escribes qué quieres cambiar) o recházalas. La tienda lo ve al instante y te avisa cuando responde. Si cambia artículos o precios, te pide revisarla otra vez.'},
  {v:'2026-12-14.3',t:'Renovamos los botones de Mis pedidos y de tus solicitudes (Cancelar, Borrar y Archivar) para que se vean más claros y cómodos de tocar, en todos los colores y en modo oscuro.'},
@@ -240,17 +247,71 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 let timer;
 function say(m){const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,4500)}
 
+const NET_SAY=m=>say(m),NET_PING=()=>base?base+'/api/version':'',NET_BACK=()=>{if(typeof refresh==='function')refresh(true)};
 async function api(path,body,method){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{
   const r=await fetch(base+path,{method:method||(body?'POST':'GET'),signal:c.signal,cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{},body:body?JSON.stringify(body):undefined});
+  if(!NET.on)netSet(true);
   const d=await r.json();
   if(!r.ok||!d.ok){const e=new Error(d.error||'No se pudo completar.');e.status=r.status;throw e}
   return d;
  }catch(e){
-  if(!e.status)e.message='Sin conexión con la tienda. Revisa tu internet.';
+  if(!e.status){e.message='Sin conexión con la tienda. Revisa tu internet.';if(NET.on)netSet(false)}
   throw e;
  }finally{clearTimeout(t)}
+}
+/* ---------- estado de la conexión: franja arriba, como la de Chrome ---------- */
+const NET={on:navigator.onLine!==false,back:false};
+let netTimer=0,netBusy=false;
+function netEl(){
+ let b=document.getElementById('netbar');
+ if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');b.setAttribute('aria-live','polite');b.hidden=true;document.body.appendChild(b)}
+ const h=document.querySelector('header');
+ if(h&&!h.hidden){if(b.parentNode!==h)h.appendChild(b);b.classList.remove('fx')}
+ else{if(b.parentNode!==document.body)document.body.appendChild(b);b.classList.add('fx')}
+ if(h)h.classList.toggle('hasnet',!b.hidden&&b.parentNode===h);
+ return b;
+}
+function netShow(){
+ const b=netEl();clearTimeout(netTimer);
+ if(!NET.on){
+  b.classList.remove('on');b.innerHTML='<span>Sin conexión · ves lo último guardado</span><button id="netre" type="button">Reconectar</button>';b.hidden=false;
+  document.getElementById('netre').onclick=()=>netCheck(true);
+ }else if(NET.back){
+  b.classList.add('on');b.innerHTML='<span>De nuevo en línea</span>';b.hidden=false;
+  netTimer=setTimeout(()=>{NET.back=false;b.hidden=true;netEl()},3000);
+ }else b.hidden=true;
+ netEl();
+}
+function netSet(on,manual){
+ const was=NET.on;NET.on=on;document.body.classList.toggle('off',!on);
+ if(!on){NET.back=false;netShow();if(manual)NET_SAY('Todavía sin conexión.')}
+ else if(!was){NET.back=true;netShow();try{NET_BACK()}catch(e){}}
+ else if(manual)NET_SAY('Conexión correcta.');
+}
+async function netCheck(manual){
+ if(netBusy)return NET.on;netBusy=true;
+ const bt=document.getElementById('netre');if(bt){bt.disabled=true;bt.textContent='Probando…'}
+ let ok=navigator.onLine!==false;const url=NET_PING();
+ if(url){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const r=await fetch(url+(url.includes('?')?'&':'?')+'_='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(t);ok=r.status<500}catch(e){ok=false}}
+ netBusy=false;netSet(ok,manual);return ok;
+}
+window.addEventListener('offline',()=>netSet(false));
+window.addEventListener('online',()=>netCheck());
+window.addEventListener('hashchange',()=>{if(!NET.on||NET.back)netShow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!NET.on)netCheck()});
+setInterval(()=>{if(!NET.on&&document.visibilityState==='visible')netCheck()},20000);
+if(!NET.on)netShow();
+setInterval(()=>{const b=document.getElementById('netbar');if(b&&!b.hidden)netEl()},800);
+/* una actualización borra la copia guardada: sin internet no se intenta, para no dejar la app sin abrir */
+async function netCanUpdate(){
+ try{
+  if(navigator.onLine===false)throw 0;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),6000),u=NET_PING();
+  /* el service worker contesta desde su copia aunque no haya red: por eso se prueba contra el servidor (o con ?_net, que él deja pasar) */
+  await fetch(u?u+'?_='+Date.now():location.pathname+'?_net=1&_='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(t);return true}
+ catch(e){NET_SAY('Sin conexión: no se puede actualizar ahora. La app sigue funcionando con lo guardado.');const h=document.getElementById('hup');if(h){h.classList.remove('ask');h.textContent='↻'}return false}
 }
 /* título, icono y manifest de la app según la sucursal: es lo que el teléfono copia al instalarla */
 function brandApply(){
@@ -469,7 +530,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v45';
+const APP_VER='v46';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -534,7 +595,7 @@ async function fotoPerfil(file){
  cv.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
  const d=cv.toDataURL('image/jpeg',.8);return d.length<=16000?d:cv.toDataURL('image/jpeg',.55);
 }
-async function forceUpdate(){try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}location.reload()}
+async function forceUpdate(){if(!(await netCanUpdate()))return;try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}location.reload()}
 (()=>{const b=document.getElementById('hup');let t;b.onclick=()=>{if(b.classList.contains('ask')){b.textContent='Actualizando…';forceUpdate();return}b.classList.add('ask');b.textContent='¿Actualizar?';clearTimeout(t);t=setTimeout(()=>{b.classList.remove('ask');b.textContent='↻'},3500)}})();
 const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
 const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
@@ -920,7 +981,7 @@ function newsView(){
  };
  app.innerHTML=`<h2>Novedades</h2>
  <div class="seg"><button data-nt="nuevas" class="${arch?'':'on'}">Recientes${nUn?` (${nUn})`:''}</button><button data-nt="archivo" class="${arch?'on':''}">Archivo (Leídas)${nArch?` (${nArch})`:''}</button></div>
- ${!arch&&nUn>0?'<button id="allr" style="margin-bottom:12px">Marcar todas como leídas</button>':''}
+ ${!arch&&nUn>0?'<div class="nvtop"><button id="allr">Marcar todas como leídas</button></div>':''}
  ${list.map(card).join('')||`<div class="card">${arch?'Todavía no tienes novedades leídas.':'Todavía no hay novedades. Aquí verás los cambios de tus pedidos.'}</div>`}
  ${list.length?`<p class="muted center">Desliza una novedad: un poco ${arch?'':'para marcarla como leída, '}hasta el final para eliminarla.</p>`:''}`;
  app.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{newsTab=b.dataset.nt;newsView();drawTabs()});
