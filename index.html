@@ -103,6 +103,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
+.paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
 .nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
@@ -224,6 +225,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.7',t:'Ahora, al hacer un pedido, eliges cómo vas a pagar (uno o varios métodos) y ves la información de pago de tu sucursal. Tu factura mostrará solo los métodos que elijas; si quieres cambiarlos, usa "Pedir cambios".',to:'nuevo'},
  {v:'2026-12-14.6',t:'Ahora la app te avisa cuando te quedas sin internet: verás una franja arriba y seguirás viendo lo último guardado. Cuando vuelva la conexión, te lo dice.'},
  {v:'2026-12-14.5',t:'Novedades más simples: al marcar una como leída pasa a "Archivo (Leídas)". Ahora solo tienes "Marcar como leída" y "Eliminar", y un botón para marcar todas como leídas.',to:'novedades'},
  {v:'2026-12-14.4',t:'Ahora puedes revisar tus facturas de pedido: acéptalas, pide cambios (escribes qué quieres cambiar) o recházalas. La tienda lo ve al instante y te avisa cuando responde. Si cambia artículos o precios, te pide revisarla otra vez.'},
@@ -530,7 +532,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v46';
+const APP_VER='v47';
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -599,7 +601,21 @@ async function forceUpdate(){if(!(await netCanUpdate()))return;try{const r=await
 (()=>{const b=document.getElementById('hup');let t;b.onclick=()=>{if(b.classList.contains('ask')){b.textContent='Actualizando…';forceUpdate();return}b.classList.add('ask');b.textContent='¿Actualizar?';clearTimeout(t);t=setTimeout(()=>{b.classList.remove('ask');b.textContent='↻'},3500)}})();
 const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
 const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
-let form={arts:[blankArt()],nota:'',prov:provGet()};
+let form={arts:[blankArt()],nota:'',prov:provGet(),pay:[]};
+const PAYM=['Zelle','PayPal','Efectivo USD','Efectivo CUP','Transferencia CUP'];
+/* quién atiende este pedido y cómo cobra: la sucursal fija del cliente, la elegida, la de su provincia o la tienda */
+function payWho(){
+ if(data.sucursal&&data.sucursal.fija)return data.sucursal;
+ const l=data.sucursales||[];
+ if(form.suc&&form.suc!=='tienda')return l.find(x=>x.id===form.suc)||null;
+ if(form.suc==='tienda')return null;
+ return form.prov?l.find(x=>(x.provincias||[]).includes(form.prov))||null:null;
+}
+function payInfoHtml(){
+ const w=payWho(),sel=form.pay.length?form.pay:PAYM,nm=w?w.nombre:((data.tienda&&data.tienda.nombre)||'la tienda');
+ const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m);return p?p.nota:'Sin cargos adicionales'};
+ return `<small><b>Información de pago de ${esc(nm)}</b></small>`+sel.map(m=>`<div class="row"><div>${esc(m)}</div><small>${esc(nota(m))}</small></div>`).join('');
+}
 async function shrink(file){
  const url=URL.createObjectURL(file),img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url});
  URL.revokeObjectURL(url);if(!img)return '';
@@ -632,6 +648,10 @@ function newForm(){
   ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
  </div>`).join('')}
  ${arts.length<10?'<button id="addart">+ Añadir otro artículo</button>':''}
+ <h3 style="margin-top:16px">¿Cómo vas a pagar?</h3>
+ <small class="muted">Marca uno o más métodos. Tu factura solo mostrará los que elijas.</small>
+ <div class="paysel" role="group" aria-label="Métodos de pago">${PAYM.map(m=>`<label><input type="checkbox" data-pay="${m}" ${form.pay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>
+ <div class="card" id="payinfo">${payInfoHtml()}</div>
  <label for="nota">Algo más que quieras decirnos (opcional)</label><textarea id="nota" rows="2" maxlength="600">${esc(form.nota)}</textarea>
  <div style="height:12px"></div><button class="pri" id="send">Enviar solicitud</button></div>
  <a class="btn" href="#pedidos" style="margin-top:11px">Cancelar</a>`;
@@ -639,13 +659,14 @@ function newForm(){
  app.querySelectorAll('[data-f="enlace"]').forEach(e=>{const sync=()=>{const t=guessStore(e.value),i=+e.dataset.i;if(t&&arts[i].tienda!==t){arts[i].tienda=t;const sel=$('#ti'+i);if(sel)sel.value=t;const o=$('#ot'+i);if(o)o.hidden=t!=='Otra'}};e.addEventListener('input',sync);e.addEventListener('change',sync)});
 
  $('#nota').oninput=e=>{form.nota=e.target.value};
+ app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=PAYM.filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
  app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
  app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.sx.split(':');arts[+i].specs.splice(+j,1);newForm()});
  app.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const a=arts[+b.dataset.menu];a.menu=!a.menu;newForm()});
  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.pick.split(':');const a=arts[+i];a.specs.push({k,v:''});a.menu=false;newForm();const l=document.querySelectorAll('.art')[+i].querySelectorAll('[data-sp]');l[l.length-1].focus()});
- if($('#prov'))$('#prov').onchange=e=>{form.prov=e.target.value;provSet(form.prov)};
- if($('#sucp'))$('#sucp').onchange=e=>{form.suc=e.target.value};
+ if($('#prov'))$('#prov').onchange=e=>{form.prov=e.target.value;provSet(form.prov);$('#payinfo').innerHTML=payInfoHtml()};
+ if($('#sucp'))$('#sucp').onchange=e=>{form.suc=e.target.value;$('#payinfo').innerHTML=payInfoHtml()};
  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{arts.splice(+b.dataset.rm,1);newForm()});
  app.querySelectorAll('[data-nofoto]').forEach(b=>b.onclick=()=>{arts[+b.dataset.nofoto].foto='';newForm()});
  app.querySelectorAll('[data-foto]').forEach(f=>f.onchange=async()=>{
@@ -663,10 +684,11 @@ function newForm(){
   if(!(data.sucursal&&data.sucursal.fija)&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
   const q0=list.find(a=>!a.spq),q1=list.find(a=>a.spq==='si'&&!specText(a)),qa=q0||q1;
   if(qa){const k=arts.indexOf(qa);document.querySelectorAll('.art')[k].scrollIntoView({block:'center',behavior:'smooth'});return say(q0?`Responde si el artículo ${k+1} tiene especificaciones (Sí o No).`:`Escribe las especificaciones del artículo ${k+1} o marca "No".`)}
+  if(!form.pay.length){$('#payinfo').scrollIntoView({block:'center',behavior:'smooth'});return say('Marca al menos un método de pago.')}
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
-   form={arts:[blankArt()],nota:'',prov:form.prov,suc:form.suc};
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
+   form={arts:[blankArt()],nota:'',prov:form.prov,suc:form.suc,pay:form.pay};
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
    if(err.status===401){forget();show()}
@@ -691,7 +713,7 @@ function solView(){
   ${x.estado==='aprobada'?'<small>Tu pedido ya aparece en tu lista de pedidos.</small>':''}
   ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
   <button class="det" data-d="${esc(x.id)}" aria-expanded="${open}">${open?'Ocultar detalles':'Detalles'}</button>
-  ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
+  ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${(x.metodos||[]).length?`<p class="muted" style="margin:8px 0 0">Pago: ${x.metodos.map(esc).join(', ')}</p>`:''}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
   <div class="acts">${x.estado==='pendiente'?`<button class="dg" data-c="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Cancelar</span></button>`:`<button class="dg" data-b="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Borrar</span></button>`}
   <button data-a="${esc(x.id)}" data-v="${x.archivada?'sacar':'archivar'}">${x.archivada?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Sacar del archivo</span>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archivar</span>'}</button></div></div>`;
  };
@@ -890,7 +912,7 @@ function invoice(title,f){
  ${f.vence&&f.estado!=='Pagada'?`<div class="row"><span>Vence</span><span>${fdate(f.vence)}</span></div>`:''}
  ${f.tasa?`<small>${esc(f.tasa)}</small>`:''}
  ${f.nota?`<pre>${esc(f.nota)}</pre>`:''}
- ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>`).join('')}`:''}
+ ${(f.opcionesPago||[]).length&&f.resta&&f.resta!=='0.00 USD'?`<div class="sep"></div><small><b>Tu total según cómo pagues</b></small>${f.opcionesPago.map(o=>`<div class="row"><div>${esc(o.metodo)}${o.cargoMonto?`<small>${esc(o.base)} + cargo ${esc(o.cargoPct)}: ${esc(o.cargoMonto)}</small>`:o.nota&&o.nota!=='Sin cargo'?`<small>${esc(o.nota)}</small>`:''}</div><b>${esc(o.total)}</b></div>`).join('')}`:''}
  </div>`;
 }
 let revMode='',revN=-1;
