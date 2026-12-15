@@ -106,6 +106,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.bdrow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin:8px 0}.bdrow select,.bdrow input{margin:0;min-width:0}.bday{border:2px solid var(--gold);text-align:center}
 .cmpo{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.cmpo input{margin:4px 0 0;width:auto}.cmpo span{flex:1}.cmpo small{display:block}
 .stepper{display:flex;gap:6px;list-style:none;margin:6px 0 14px;padding:0}.stepper li{flex:1;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.05)}.stepper li span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(0,0,0,.12);color:var(--ink)}.stepper li.on{background:var(--gold-soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--gold)}.stepper li.on span{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--on)}.stepper li.done span{background:var(--g3);color:#fff}
+.lgmod{position:fixed;inset:0;z-index:80;background:rgba(10,9,12,.88);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.lgbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;color:#fff}.lgbar button{width:auto;margin:0;min-height:44px}.lgbody{flex:1;overflow:auto;display:grid;place-items:center;padding:12px;touch-action:pan-x pan-y pinch-zoom}.lgbody img{width:min(82vw,420px);height:auto;border-radius:18px;background:#fff;cursor:zoom-in;transition:width .2s}.lgbody img.big{width:min(240vw,1100px);cursor:zoom-out}#logo{cursor:zoom-in}
 .stp[hidden]{display:none}.stepbar{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:10px;margin-top:14px;padding:10px;border-radius:18px;background:var(--glass);box-shadow:0 0 0 1px var(--line),0 8px 24px -10px rgba(0,0,0,.35);backdrop-filter:blur(8px)}.stepbar>*{flex:1;margin:0}
 .empty{text-align:center;padding:22px 16px}.empty .eic{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 8px;border-radius:50%;background:var(--gold-soft);font-size:24px}.empty small{display:block;margin:4px 0 10px}.empty .btn{margin-top:6px}.first{margin-top:6px}
 .paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
@@ -238,6 +239,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.4',t:'Nuevo en Cuenta: únete al grupo de WhatsApp (o pide el enlace a tu sucursal) e invita a un amigo. Toca el logo para verlo en grande. Al aceptar una factura de envío, verás solo los métodos de pago que la tienda acepta.',to:'cuenta'},
  {v:'2026-12-15.3',t:'Ahora también revisas tu factura de envío: puedes aceptarla, pedir cambios o rechazarla, y marcar cómo la vas a pagar.',to:'pedidos'},
  {v:'2026-12-15.2',t:'Nuevo diseño: hacer un pedido ahora es en 3 pasos (artículos, pago y revisar), con barra de progreso y botón de enviar siempre visible. El Inicio muestra primero lo importante para ti, y los textos son más fáciles de leer.',to:'nuevo'},
  {v:'2026-12-15.1',t:'Ya puedes enviarnos errores, ideas, quejas o preguntas desde Mi cuenta > Enviar un comentario o reporte (con captura si quieres). Te respondemos dentro de la app y puedes decirnos si la respuesta te sirvió.',to:'reporte'},
@@ -357,6 +359,19 @@ function drawHead(){
  $('#shop').textContent=sc?sc.nombre:(t.nombre||"Scandell's Store");
  $('#logo').src=sc?(/^data:image\//.test(sm.logo||'')?sm.logo:'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${hexOk(sm.color)?sm.color:'#d6336c'}"/><text x="32" y="44" font-size="34" font-family="Georgia,serif" font-weight="700" fill="#fff" text-anchor="middle">${esc((sc.nombre||'S').trim().charAt(0).toUpperCase())}</text></svg>`)):(String(t.logo||'').startsWith('data:image/')?t.logo:'icon-192.png');
 }
+/* tocar el logo lo abre grande; otro toque lo acerca, y se puede pellizcar */
+function logoZoom(){
+ const src=$('#logo').src;if(!src)return;
+ const m=document.createElement('div');m.className='lgmod';m.setAttribute('role','dialog');m.setAttribute('aria-label','Logo ampliado');
+ m.innerHTML=`<div class="lgbar"><b>${esc($('#shop').textContent)}</b><button id="lgx">Cerrar</button></div><div class="lgbody"><img alt="Logo de ${esc($('#shop').textContent)}" src="${esc(src)}"></div>`;
+ document.body.appendChild(m);
+ const close=()=>{m.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',esc_);
+ m.querySelector('#lgx').onclick=close;
+ const im=m.querySelector('img');im.onclick=()=>im.classList.toggle('big');
+ m.querySelector('.lgbody').onclick=e=>{if(e.target.classList.contains('lgbody'))close()};
+}
+$('#logo').addEventListener('click',logoZoom);
 async function loadBrand(){
  const id=sucId;
  if(!id||!base)return;
@@ -561,7 +576,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v54';
+const APP_VER='v55';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -917,6 +932,22 @@ async function repView(){
  };
  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const [v,id]=b.dataset.v.split(':');try{await api(REP_P+'reporte/valorar',{id,valor:v});repView()}catch(er){say(er.message)}});
 }
+/* grupo de WhatsApp de quien te atiende + invitar amigos */
+const GRP=/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,40}$/;
+const groupLink=()=>{const l=data.sucursal?data.sucursal.grupo:(data.tienda&&data.tienda.grupo);return GRP.test(l||'')?l:''};
+function inviteLink(){
+ const sc=data.sucursal,nombre=(sc?sc.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda',g=groupLink(),tel=shopPhone();
+ const app_=location.origin+location.pathname+(sucId?'?s='+encodeURIComponent(sucId):'');
+ const txt=`¡Hola! Te invito a conocer ${nombre}: compras en tiendas online y te las llevamos a Cuba.\nEntra aquí: ${app_}${tel?'\nPara pedir tu acceso, escribe por WhatsApp al '+tel+'.':''}${g?'\nÚnete también a nuestro grupo: '+g:''}`;
+ return 'https://api.whatsapp.com/send?text='+encodeURIComponent(txt);
+}
+function groupBox(){
+ const g=groupLink(),sc=data.sucursal;
+ const main=g?`<a class="btn" href="${esc(g)}" target="_blank" rel="noopener noreferrer">Unirme al grupo de WhatsApp</a><small>Ahí te avisamos de cambios y novedades especiales.</small>`
+  :sc?(sc.grupoPedido?`<small>Ya pedimos el enlace a tu sucursal. Cuando lo ponga, lo verás aquí.</small>`:`<button id="grq">Solicitar enlace al grupo de WhatsApp de tu sucursal</button><small>Para enterarte de cambios y avisos especiales.</small>`)
+  :`<small>Por ahora no hay un grupo de WhatsApp para compartir.</small>`;
+ return `<div class="card">${main}<a class="btn" href="${esc(inviteLink())}" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Invitar a un amigo</a><small>Comparte la app${g?' y el grupo':''} por WhatsApp con quien quieras.</small></div>`;
+}
 function accountView(){
  const d=data.datos;
  app.innerHTML=`<h2>Mi cuenta</h2>
@@ -932,6 +963,8 @@ function accountView(){
   <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small>Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div>
  <h3>Personalización</h3>
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
+ <h3>Comunidad</h3>
+ ${groupBox()}
  <h3>Tienda</h3>
  ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  <a class="card go" href="#reporte"><div><span>Errores, ideas, quejas o preguntas</span><b>Enviar un comentario o reporte</b></div></a>
@@ -939,6 +972,7 @@ function accountView(){
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
+ if($('#grq'))$('#grq').onclick=async()=>{const b=$('#grq');b.disabled=true;try{const r=await api('/api/grupo/pedir',{});if(r.grupo)data.sucursal.grupo=r.grupo;else data.sucursal.grupoPedido=true;write('cliente-datos',data);say(r.grupo?'¡Tu sucursal ya tiene su grupo!':'Listo, se lo pedimos a tu sucursal.');accountView()}catch(e){b.disabled=false;say(e.message)}};
  $('#bds').onclick=async()=>{
   const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();
   if(!d&&!m&&!y){try{await api('/api/cumple',{cumple:''});data.cumple='';say('Quitamos tu cumpleaños.');accountView()}catch(e){say(e.message)}return}
@@ -1066,6 +1100,8 @@ function cambioBuild(p){
  return {err:'Elige qué quieres cambiar.'};
 }
 let apay=[];
+/* métodos que el cliente puede marcar: solo los que la tienda aceptó en la factura (si no marcó ninguno, todos) */
+const payOpts=f=>{const a=PAYM.filter(m=>((f&&f.aceptados)||[]).includes(m));return a.length?a:PAYM};
 function reviewBox(p,n){
  const f=revF(p);if(!f||!f.revision||p.cancelado)return '';
  const env=f===p.envio,lab=env?'factura de envío':'factura';
@@ -1079,20 +1115,20 @@ function reviewBox(p,n){
  const form=mode==='cambios'?cambioForm(p)
   :mode==='rechazar'
   ?`<label for="rvm">¿Por qué la rechazas? (opcional)</label><textarea id="rvm" maxlength="300" rows="3" placeholder="Cuéntanos el motivo"></textarea><div class="acts"><button data-rv="volver">Volver</button><button class="dg" data-rv="rechazar-ok">Sí, rechazar</button></div>`
-  :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p>${env?`<small>¿Cómo la pagarás?</small><div class="paysel">${PAYM.map(m=>`<label><input type="checkbox" data-ap="${m}" ${apay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>`:''}<div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
+  :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p>${env?`<small>¿Cómo la pagarás?${(f.aceptados||[]).length?' La tienda acepta estos métodos.':''}</small><div class="paysel">${payOpts(f).map(m=>`<label><input type="checkbox" data-ap="${m}" ${apay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>`:''}<div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
   :`<div class="acts"><button data-rv="aceptar">✅ Aceptar</button><button data-rv="cambios">✏️ Pedir cambios</button>${vig?'':'<button class="dg" data-rv="rechazar">⛔ Rechazar</button>'}</div>${vig?'<div class="acts"><button class="dg" data-rv="rechazar">⛔ Rechazar</button></div>':''}`;
  return `<div class="card" id="rvbox" style="border:2px solid var(--gold)">${intro}${form}</div>`;
 }
 function reviewBind(p,n){
  app.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{cg.tipo=b.dataset.ct;order(n)});
  app.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{cg.accion=b.dataset.ca;order(n)});
- app.querySelectorAll('[data-ap]').forEach(b=>b.onchange=()=>{apay=PAYM.filter(m=>app.querySelector('[data-ap="'+m+'"]').checked)});
+ app.querySelectorAll('[data-ap]').forEach(b=>b.onchange=()=>{apay=payOpts(revF(p)).filter(m=>app.querySelector('[data-ap="'+m+'"]').checked)});
  app.querySelectorAll('[data-cg]').forEach(e=>e.oninput=()=>{cg[e.dataset.cg]=e.value});
  app.querySelectorAll('[data-cgi]').forEach(e=>e.onchange=()=>{cg.item=+e.value});
  app.querySelectorAll('[data-cp]').forEach(b=>b.onchange=()=>{cg.pay=PAYM.filter(m=>app.querySelector('[data-cp="'+m+'"]').checked)});
  app.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{
   const a=b.dataset.rv;
-  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){if(a==='cambios')cgNew(p);if(a==='aceptar'){const sel=(p.metodos||[]).filter(m=>PAYM.includes(m));apay=apay.length?apay:sel}revMode=a==='volver'?'':a;revN=n;return order(n)}
+  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){if(a==='cambios')cgNew(p);if(a==='aceptar'){const sel=(p.metodos||[]).filter(m=>payOpts(revF(p)).includes(m));apay=apay.length?apay:sel}revMode=a==='volver'?'':a;revN=n;return order(n)}
   const accion=a.replace('-ok',''),mensaje=(app.querySelector('#rvm')||{value:''}).value.trim();
   let cambio=null,nota=mensaje;
   if(accion==='cambios'){const r=cambioBuild(p);if(r.err)return say(r.err);cambio=r.cambio;nota=r.nota}
