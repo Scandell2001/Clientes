@@ -103,7 +103,8 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
-.row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
+.row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.bdrow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin:8px 0}.bdrow select,.bdrow input{margin:0;min-width:0}.bday{border:2px solid var(--gold);text-align:center}
+.paysel{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.paysel label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:15px}.paysel input{width:22px;height:22px;margin:0;flex:none}
 .nvtop{display:flex;justify-content:center;margin:0 0 12px}.nvtop button{width:min(100%,340px);min-height:40px;padding:8px 18px}
 .nc .nb{display:flex;gap:8px;flex-wrap:wrap}.nc button.dl{background:transparent;color:#a33;border:1px solid #d9b5b5}body.dk .nc button.dl{color:#f0a0a0;border-color:#6b3a3a}
 .nc.snap{transition:transform .2s}
@@ -225,6 +226,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-14.8',t:'Pedir cambios ahora es más fácil: en tu factura eliges qué quieres cambiar (método de pago, cantidad de un artículo, el artículo o el enlace, añadir un artículo u otra nota) y la tienda lo aplica enseguida. Además puedes poner tu cumpleaños en Mi cuenta para que te felicitemos ese día 🎂',to:'cuenta'},
  {v:'2026-12-14.7',t:'Ahora, al hacer un pedido, eliges cómo vas a pagar (uno o varios métodos) y ves la información de pago de tu sucursal. Tu factura mostrará solo los métodos que elijas; si quieres cambiarlos, usa "Pedir cambios".',to:'nuevo'},
  {v:'2026-12-14.6',t:'Ahora la app te avisa cuando te quedas sin internet: verás una franja arriba y seguirás viendo lo último guardado. Cuando vuelva la conexión, te lo dice.'},
  {v:'2026-12-14.5',t:'Novedades más simples: al marcar una como leída pasa a "Archivo (Leídas)". Ahora solo tienes "Marcar como leída" y "Eliminar", y un botón para marcar todas como leídas.',to:'novedades'},
@@ -495,6 +497,7 @@ function home(){
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
  const ready=live.filter(([p])=>p.paso===6).length,pend=(data.solicitudes||[]).filter(x=>x.estado==='pendiente').length;
  const todo=[];
+ {const bd=bdDays(data.cumple);if(bd&&bd.days===0)todo.push(`<div class="card bday"><b>🎂 ¡Feliz cumpleaños, ${esc(d.nombre)}!</b><small>${bd.age?`Hoy cumples ${bd.age} años. `:''}Gracias por ser parte de ${esc((data.sucursal&&data.sucursal.nombre)||(data.tienda&&data.tienda.nombre)||'nuestra tienda')}. Te deseamos un día lleno de alegría 💛</small></div>`)}
  if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
  {const nr=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>needsRev(q));if(nr.length&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedido-${nr[0][1]}"><div><b>${nr.length} factura${nr.length>1?'s':''} por revisar</b><small>Acéptala o pide cambios</small></div></a>`)}
@@ -532,7 +535,18 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v48';
+const APP_VER='v50';
+/* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
+const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
+function bdDays(v,now=new Date()){
+ const p=bdParse(v);if(!p)return null;
+ const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());let yr=t0.getFullYear();
+ const mk=y=>new Date(y,p.m-1,p.m===2&&p.d===29&&!(y%4===0&&(y%100!==0||y%400===0))?28:p.d);
+ let n=mk(yr);if(n<t0)n=mk(++yr);
+ return {days:Math.round((n-t0)/864e5),age:p.y?yr-p.y:null};
+}
+const bdText=v=>{const p=bdParse(v);return p?p.d+' de '+BD_MES[p.m-1]+(p.y?' de '+p.y:''):''};
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
@@ -819,6 +833,12 @@ function accountView(){
  <h3>Seguridad</h3>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
  ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
+ <h3>Mi cumpleaños</h3>
+ <div class="card"><small>Díselo a la tienda y te felicitamos ese día. El año es opcional.</small>
+  <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option ${bdParse(data.cumple)&&bdParse(data.cumple).d===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
+  <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}" ${bdParse(data.cumple)&&bdParse(data.cumple).m===i+1?'selected':''}>${m}</option>`).join('')}</select>
+  <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año" value="${bdParse(data.cumple)&&bdParse(data.cumple).y||''}"></div>
+  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small>Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div>
  <h3>Personalización</h3>
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
  <h3>Tienda</h3>
@@ -826,6 +846,14 @@ function accountView(){
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
+ $('#bds').onclick=async()=>{
+  const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();
+  if(!d&&!m&&!y){try{await api('/api/cumple',{cumple:''});data.cumple='';say('Quitamos tu cumpleaños.');accountView()}catch(e){say(e.message)}return}
+  if(!d||!m)return say('Elige el día y el mes.');
+  if(y&&!/^\d{4}$/.test(y))return say('El año tiene 4 números.');
+  const v=(y?y+'-':'')+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  try{const r=await api('/api/cumple',{cumple:v});data.cumple=r.cumple;say('¡Listo! Te felicitaremos ese día.');accountView()}catch(e){say(e.message)}
+ };
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
@@ -916,6 +944,34 @@ function invoice(title,f){
  </div>`;
 }
 let revMode='',revN=-1;
+/* "Pedir cambios" guiado: qué tipo de cambio es y sus datos */
+let cg={tipo:'',accion:'editar',item:0,cant:'',nombre:'',enlace:'',esp:'',texto:'',pay:[]};
+const cgNew=p=>cg={tipo:'',accion:'editar',item:0,cant:'',nombre:'',enlace:'',esp:'',texto:'',pay:(p&&p.metodos||[]).slice()};
+function cambioForm(p){
+ const L=p.factura.lineas||[],opts=L.map((l,i)=>`<option value="${i}" ${cg.item===i?'selected':''}>${esc(l.texto)}</option>`).join('');
+ const T=[['pago','💳 Pago'],['articulo','🛍️ Artículo'],['cantidad','🔢 Cantidad'],['otro','💬 Otro']];
+ const fld=(k,lab,ph,max)=>`<label for="cg_${k}">${lab}</label><input id="cg_${k}" data-cg="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(cg[k])}">`;
+ let b='';
+ if(cg.tipo==='pago')b=`<small>¿Con qué métodos prefieres pagar ahora?</small><div class="paysel">${PAYM.map(m=>`<label><input type="checkbox" data-cp="${m}" ${cg.pay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>`;
+ else if(cg.tipo==='cantidad')b=`<label for="cg_item">Artículo</label><select id="cg_item" data-cgi="item">${opts}</select>${fld('cant','Cantidad nueva','Ej.: 3',4)}`;
+ else if(cg.tipo==='articulo')b=`<div class="seg" role="group" aria-label="Qué quieres hacer"><button data-ca="editar" class="${cg.accion==='editar'?'on':''}">Cambiar uno</button><button data-ca="anadir" class="${cg.accion==='anadir'?'on':''}">Añadir uno nuevo</button></div>`
+  +(cg.accion==='editar'?`<label for="cg_item">¿Cuál artículo?</label><select id="cg_item" data-cgi="item">${opts}</select>${fld('nombre','Nombre nuevo (si cambia)','Déjalo vacío si no cambia',120)}${fld('enlace','Enlace nuevo (si cambia)','https://',600)}${fld('esp','Especificaciones nuevas (talla, color, modelo…)','Ej.: Talla M, color negro',160)}`
+   :`${fld('nombre','Nombre del artículo','Ej.: Zapatillas deportivas',120)}${fld('enlace','Enlace (opcional)','https://',600)}${fld('esp','Especificaciones (talla, color, modelo…)','Ej.: Talla 42, blanco',160)}${fld('cant','Cantidad','1',4)}`);
+ else if(cg.tipo==='otro')b=`<label for="cg_texto">¿Qué quieres cambiar? (obligatorio)</label><textarea id="cg_texto" data-cg="texto" maxlength="300" rows="3" placeholder="Cuéntanos con tus palabras">${esc(cg.texto)}</textarea>`;
+ return `<small>¿Qué quieres cambiar?</small><div class="seg" role="group" aria-label="Tipo de cambio">${T.map(([k,t])=>`<button data-ct="${k}" class="${cg.tipo===k?'on':''}" aria-pressed="${cg.tipo===k}">${t}</button>`).join('')}</div>${b}${cg.tipo&&cg.tipo!=='otro'?`<label for="rvm">Algo más que quieras decirnos (opcional)</label><textarea id="rvm" maxlength="300" rows="2"></textarea>`:''}<div class="acts"><button data-rv="volver">Volver</button><button data-rv="cambios-ok" ${cg.tipo?'':'disabled'}>Enviar cambios</button></div>`;
+}
+function cambioBuild(p){
+ const t=cg.tipo,nota=(app.querySelector('#rvm')||{value:''}).value.trim();
+ if(t==='pago'){if(!cg.pay.length)return {err:'Marca al menos un método de pago.'};return {cambio:{tipo:'pago',metodos:cg.pay},nota}}
+ if(t==='cantidad'){const n=parseInt(cg.cant);if(!(n>=1))return {err:'Escribe la cantidad nueva.'};return {cambio:{tipo:'cantidad',item:cg.item,cantidad:n},nota}}
+ if(t==='articulo'){
+  if(cg.accion==='anadir'){if(!cg.nombre.trim())return {err:'Escribe el nombre del artículo nuevo.'};return {cambio:{tipo:'articulo',accion:'anadir',nombre:cg.nombre.trim(),enlace:cg.enlace.trim(),especificaciones:cg.esp.trim(),cantidad:parseInt(cg.cant)||1},nota}}
+  if(!cg.nombre.trim()&&!cg.enlace.trim()&&!cg.esp.trim())return {err:'Escribe qué quieres cambiar de ese artículo.'};
+  return {cambio:{tipo:'articulo',accion:'editar',item:cg.item,nombre:cg.nombre.trim(),enlace:cg.enlace.trim(),especificaciones:cg.esp.trim()},nota}
+ }
+ if(t==='otro'){if(!cg.texto.trim())return {err:'Cuéntanos qué quieres cambiar.'};return {cambio:{tipo:'otro',texto:cg.texto.trim()},nota:''}}
+ return {err:'Elige qué quieres cambiar.'};
+}
 function reviewBox(p,n){
  const f=p.factura;if(!f||!f.revision||p.cancelado)return '';
  const r=f.respuesta,vig=!!(r&&r.vigente),mode=revN===n?revMode:'';
@@ -925,20 +981,27 @@ function reviewBox(p,n){
  const intro=!r?'<b>Revisa tu factura</b><small>Mira los artículos y precios. ¿Está todo bien?</small>'
   :vig?`<b>✏️ Pediste cambios</b><p class="note">“${esc(r.mensaje||'')}”</p>${resp}<small>Te avisaremos cuando la tienda la actualice. Si ya está bien, puedes aceptarla.</small>`
   :`<b>🔄 Esta factura cambió</b><small>Se actualizó después de tu respuesta. Revísala otra vez.</small>${resp}`;
- const form=mode==='cambios'||mode==='rechazar'
-  ?`<label for="rvm">${mode==='cambios'?'¿Qué quieres cambiar? (obligatorio)':'¿Por qué la rechazas? (opcional)'}</label><textarea id="rvm" maxlength="300" rows="3" placeholder="${mode==='cambios'?'Ej.: Quiero la talla M y otro color':'Cuéntanos el motivo'}"></textarea><div class="acts"><button data-rv="volver">Volver</button><button class="${mode==='rechazar'?'dg':''}" data-rv="${mode}-ok">${mode==='cambios'?'Enviar cambios':'Sí, rechazar'}</button></div>`
+ const form=mode==='cambios'?cambioForm(p)
+  :mode==='rechazar'
+  ?`<label for="rvm">¿Por qué la rechazas? (opcional)</label><textarea id="rvm" maxlength="300" rows="3" placeholder="Cuéntanos el motivo"></textarea><div class="acts"><button data-rv="volver">Volver</button><button class="dg" data-rv="rechazar-ok">Sí, rechazar</button></div>`
   :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p><div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
   :`<div class="acts"><button data-rv="aceptar">✅ Aceptar</button><button data-rv="cambios">✏️ Pedir cambios</button>${vig?'':'<button class="dg" data-rv="rechazar">⛔ Rechazar</button>'}</div>${vig?'<div class="acts"><button class="dg" data-rv="rechazar">⛔ Rechazar</button></div>':''}`;
  return `<div class="card" id="rvbox" style="border:2px solid var(--gold)">${intro}${form}</div>`;
 }
 function reviewBind(p,n){
+ app.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{cg.tipo=b.dataset.ct;order(n)});
+ app.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{cg.accion=b.dataset.ca;order(n)});
+ app.querySelectorAll('[data-cg]').forEach(e=>e.oninput=()=>{cg[e.dataset.cg]=e.value});
+ app.querySelectorAll('[data-cgi]').forEach(e=>e.onchange=()=>{cg.item=+e.value});
+ app.querySelectorAll('[data-cp]').forEach(b=>b.onchange=()=>{cg.pay=PAYM.filter(m=>app.querySelector('[data-cp="'+m+'"]').checked)});
  app.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{
   const a=b.dataset.rv;
-  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){revMode=a==='volver'?'':a;revN=n;return order(n)}
+  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){if(a==='cambios')cgNew(p);revMode=a==='volver'?'':a;revN=n;return order(n)}
   const accion=a.replace('-ok',''),mensaje=(app.querySelector('#rvm')||{value:''}).value.trim();
-  if(accion==='cambios'&&!mensaje)return say('Cuéntanos qué quieres cambiar.');
+  let cambio=null,nota=mensaje;
+  if(accion==='cambios'){const r=cambioBuild(p);if(r.err)return say(r.err);cambio=r.cambio;nota=r.nota}
   b.disabled=true;
-  try{await api('/api/factura/responder',{numero:p.factura.numero,accion,mensaje,ver:p.factura.revision.ver});revMode='';revN=-1;await refresh(true);say(accion==='aceptar'?'¡Gracias! Factura aceptada.':accion==='cambios'?'Enviamos tu petición a la tienda.':'Factura rechazada.')}
+  try{await api('/api/factura/responder',{numero:p.factura.numero,accion,mensaje:nota,...(cambio?{cambio}:{}),ver:p.factura.revision.ver});revMode='';revN=-1;await refresh(true);say(accion==='aceptar'?'¡Gracias! Factura aceptada.':accion==='cambios'?'Enviamos tu petición a la tienda.':'Factura rechazada.')}
   catch(e){b.disabled=false;say(/409|cambi/i.test(e.message)?'La factura cambió. Revísala de nuevo.':e.message);if(/409|cambi/i.test(e.message))await refresh(true)}
  });
 }
