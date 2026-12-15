@@ -238,6 +238,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.3',t:'Ahora también revisas tu factura de envío: puedes aceptarla, pedir cambios o rechazarla, y marcar cómo la vas a pagar.',to:'pedidos'},
  {v:'2026-12-15.2',t:'Nuevo diseño: hacer un pedido ahora es en 3 pasos (artículos, pago y revisar), con barra de progreso y botón de enviar siempre visible. El Inicio muestra primero lo importante para ti, y los textos son más fáciles de leer.',to:'nuevo'},
  {v:'2026-12-15.1',t:'Ya puedes enviarnos errores, ideas, quejas o preguntas desde Mi cuenta > Enviar un comentario o reporte (con captura si quieres). Te respondemos dentro de la app y puedes decirnos si la respuesta te sirvió.',to:'reporte'},
  {v:'2026-12-14.9',t:'Si tu pedido se demora más de lo prometido, la tienda te ofrece una compensación y tú eliges cómo recibirla: en efectivo, en tu fondo, como regalo o dejándola para la tienda. Además, en Mi cuenta puedes ver las tarifas por libra y cuánto tardan en promedio los envíos.',to:'cuenta'},
@@ -434,6 +435,12 @@ function changes(a,b){
   }
   if(p.envio&&!o.envio)add(`Nueva factura de envío ${p.envio.numero}`,n);
   else if(p.envio&&o.envio&&p.envio.estado!==o.envio.estado)add(`Factura ${p.envio.numero}: ${stateName(p.envio.estado)}`,n);
+  if(p.envio&&p.envio.revision&&!p.cancelado){
+   const e0=o.envio,ra=e0&&e0.respuesta,rb=p.envio.respuesta;
+   if(!e0||!e0.revision)add(`Tu factura de envío ${p.envio.numero} está lista: revísala y acéptala`,n);
+   else if(ra&&ra.vigente&&rb&&!rb.vigente)add(`La factura ${p.envio.numero} cambió: revísala otra vez`,n);
+   if(rb&&rb.resp&&(!ra||ra.resp!==rb.resp))add(`La tienda respondió sobre la factura ${p.envio.numero}`,n);
+  }
  }
  const so=new Map((a.solicitudes||[]).map(x=>[x.id,x.estado]));
  for(const x of b.solicitudes||[]){const e=so.get(x.id);if(e&&e!==x.estado&&x.estado!=='cancelada')out.push({t:`Tu solicitud del ${fdate(x.fecha)} fue ${x.estado==='aprobada'?'aprobada':'rechazada'}`,to:'solicitudes'})}
@@ -495,8 +502,10 @@ function login(){
   }
  };
 }
-const revOk=p=>{const r=p.factura&&p.factura.respuesta;return !!(r&&r.vigente)};
-const needsRev=p=>!!(p.factura&&p.factura.revision&&!p.cancelado&&!revOk(p));
+const respOk=f=>!!(f&&f.respuesta&&f.respuesta.vigente);
+/* la factura que se está revisando: primero la de pedido; cuando ya respondiste, la de envío */
+const revF=p=>{const a=p.factura,b=p.envio,pend=f=>f&&f.revision&&!respOk(f);return pend(a)?a:pend(b)?b:(b&&b.revision?b:a)};
+const needsRev=p=>!p.cancelado&&[p.factura,p.envio].some(f=>f&&f.revision&&!respOk(f));
 function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small>${needsRev(p)?'<small><b>⏳ Revisa tu factura</b></small>':''}${p.factura&&!p.cancelado?`<span class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(7,Math.max(0,p.paso||0))/7*100)}%"></i></span>`:''}</div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
 /* provincia y quién atiende en ella */
 function placeHead(){
@@ -552,7 +561,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v53';
+const APP_VER='v54';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1032,7 +1041,7 @@ let revMode='',revN=-1;
 let cg={tipo:'',accion:'editar',item:0,cant:'',nombre:'',enlace:'',esp:'',texto:'',pay:[]};
 const cgNew=p=>cg={tipo:'',accion:'editar',item:0,cant:'',nombre:'',enlace:'',esp:'',texto:'',pay:(p&&p.metodos||[]).slice()};
 function cambioForm(p){
- const L=p.factura.lineas||[],opts=L.map((l,i)=>`<option value="${i}" ${cg.item===i?'selected':''}>${esc(l.texto)}</option>`).join('');
+ const L=revF(p).lineas||[],opts=L.map((l,i)=>`<option value="${i}" ${cg.item===i?'selected':''}>${esc(l.texto)}</option>`).join('');
  const T=[['pago','💳 Pago'],['articulo','🛍️ Artículo'],['cantidad','🔢 Cantidad'],['otro','💬 Otro']];
  const fld=(k,lab,ph,max)=>`<label for="cg_${k}">${lab}</label><input id="cg_${k}" data-cg="${k}" maxlength="${max}" placeholder="${ph}" value="${esc(cg[k])}">`;
  let b='';
@@ -1056,36 +1065,41 @@ function cambioBuild(p){
  if(t==='otro'){if(!cg.texto.trim())return {err:'Cuéntanos qué quieres cambiar.'};return {cambio:{tipo:'otro',texto:cg.texto.trim()},nota:''}}
  return {err:'Elige qué quieres cambiar.'};
 }
+let apay=[];
 function reviewBox(p,n){
- const f=p.factura;if(!f||!f.revision||p.cancelado)return '';
+ const f=revF(p);if(!f||!f.revision||p.cancelado)return '';
+ const env=f===p.envio,lab=env?'factura de envío':'factura';
  const r=f.respuesta,vig=!!(r&&r.vigente),mode=revN===n?revMode:'';
  const resp=r&&r.resp?`<p class="note"><b>Respuesta de la tienda:</b> ${esc(r.resp)}</p>`:'';
- if(vig&&r.estado==='aceptada')return `<div class="card"><b>✅ Aceptaste esta factura</b><small>El ${fdate(r.fecha)}. Si la tienda cambia artículos o precios, te pedirá revisarla otra vez.</small></div>`;
- if(vig&&r.estado==='rechazada')return `<div class="card"><b>⛔ Rechazaste esta factura</b><small>El pedido se cancela. Si fue un error, escríbele a la tienda.</small></div>`;
- const intro=!r?'<b>Revisa tu factura</b><small>Mira los artículos y precios. ¿Está todo bien?</small>'
+ if(vig&&r.estado==='aceptada')return `<div class="card"><b>✅ Aceptaste esta ${lab}</b><small>El ${fdate(r.fecha)}.${r.metodos&&r.metodos.length?' Pagarás con: '+esc(r.metodos.join(', '))+'.':''} Si la tienda cambia artículos o precios, te pedirá revisarla otra vez.</small></div>`;
+ if(vig&&r.estado==='rechazada')return `<div class="card"><b>⛔ Rechazaste esta ${lab}</b><small>${env?'Escríbele a la tienda para resolverlo.':'El pedido se cancela. Si fue un error, escríbele a la tienda.'}</small></div>`;
+ const intro=!r?`<b>Revisa tu ${lab}</b><small>${env?'Mira el peso y los cargos. ¿Está todo bien? Confirma cómo la pagarás.':'Mira los artículos y precios. ¿Está todo bien?'}</small>`
   :vig?`<b>✏️ Pediste cambios</b><p class="note">“${esc(r.mensaje||'')}”</p>${resp}<small>Te avisaremos cuando la tienda la actualice. Si ya está bien, puedes aceptarla.</small>`
   :`<b>🔄 Esta factura cambió</b><small>Se actualizó después de tu respuesta. Revísala otra vez.</small>${resp}`;
  const form=mode==='cambios'?cambioForm(p)
   :mode==='rechazar'
   ?`<label for="rvm">¿Por qué la rechazas? (opcional)</label><textarea id="rvm" maxlength="300" rows="3" placeholder="Cuéntanos el motivo"></textarea><div class="acts"><button data-rv="volver">Volver</button><button class="dg" data-rv="rechazar-ok">Sí, rechazar</button></div>`
-  :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p><div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
+  :mode==='aceptar'?`<p class="note">¿Confirmas que aceptas la factura ${esc(f.numero)} por ${esc(f.total)}?</p>${env?`<small>¿Cómo la pagarás?</small><div class="paysel">${PAYM.map(m=>`<label><input type="checkbox" data-ap="${m}" ${apay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>`:''}<div class="acts"><button data-rv="volver">Volver</button><button data-rv="aceptar-ok">Sí, aceptar</button></div>`
   :`<div class="acts"><button data-rv="aceptar">✅ Aceptar</button><button data-rv="cambios">✏️ Pedir cambios</button>${vig?'':'<button class="dg" data-rv="rechazar">⛔ Rechazar</button>'}</div>${vig?'<div class="acts"><button class="dg" data-rv="rechazar">⛔ Rechazar</button></div>':''}`;
  return `<div class="card" id="rvbox" style="border:2px solid var(--gold)">${intro}${form}</div>`;
 }
 function reviewBind(p,n){
  app.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{cg.tipo=b.dataset.ct;order(n)});
  app.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{cg.accion=b.dataset.ca;order(n)});
+ app.querySelectorAll('[data-ap]').forEach(b=>b.onchange=()=>{apay=PAYM.filter(m=>app.querySelector('[data-ap="'+m+'"]').checked)});
  app.querySelectorAll('[data-cg]').forEach(e=>e.oninput=()=>{cg[e.dataset.cg]=e.value});
  app.querySelectorAll('[data-cgi]').forEach(e=>e.onchange=()=>{cg.item=+e.value});
  app.querySelectorAll('[data-cp]').forEach(b=>b.onchange=()=>{cg.pay=PAYM.filter(m=>app.querySelector('[data-cp="'+m+'"]').checked)});
  app.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{
   const a=b.dataset.rv;
-  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){if(a==='cambios')cgNew(p);revMode=a==='volver'?'':a;revN=n;return order(n)}
+  if(a==='volver'||a==='aceptar'||a==='cambios'||a==='rechazar'){if(a==='cambios')cgNew(p);if(a==='aceptar'){const sel=(p.metodos||[]).filter(m=>PAYM.includes(m));apay=apay.length?apay:sel}revMode=a==='volver'?'':a;revN=n;return order(n)}
   const accion=a.replace('-ok',''),mensaje=(app.querySelector('#rvm')||{value:''}).value.trim();
   let cambio=null,nota=mensaje;
   if(accion==='cambios'){const r=cambioBuild(p);if(r.err)return say(r.err);cambio=r.cambio;nota=r.nota}
+  const f=revF(p),env=f===p.envio;
+  if(accion==='aceptar'&&env&&!apay.length)return say('Marca cómo vas a pagar esta factura.');
   b.disabled=true;
-  try{await api('/api/factura/responder',{numero:p.factura.numero,accion,mensaje:nota,...(cambio?{cambio}:{}),ver:p.factura.revision.ver});revMode='';revN=-1;await refresh(true);say(accion==='aceptar'?'¡Gracias! Factura aceptada.':accion==='cambios'?'Enviamos tu petición a la tienda.':'Factura rechazada.')}
+  try{await api('/api/factura/responder',{numero:f.numero,accion,mensaje:nota,...(cambio?{cambio}:{}),...(accion==='aceptar'&&env?{metodos:apay}:{}),ver:f.revision.ver});revMode='';revN=-1;await refresh(true);say(accion==='aceptar'?(env?'¡Gracias! Factura de envío aceptada.':'¡Gracias! Factura aceptada.'):accion==='cambios'?'Enviamos tu petición a la tienda.':'Factura rechazada.')}
   catch(e){b.disabled=false;say(/409|cambi/i.test(e.message)?'La factura cambió. Revísala de nuevo.':e.message);if(/409|cambi/i.test(e.message))await refresh(true)}
  });
 }
