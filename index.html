@@ -240,6 +240,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.6',t:'En tu pedido, junto a "Ya hice el pago" hay un botón "Ver dónde pagar" con las cuentas de tus métodos para copiarlas. Y al elegir Transferencia CUP en la tienda ahora ves su cargo extra.',to:'pedidos'},
  {v:'2026-12-15.5',t:'Nuevo en tus pedidos: cuando pagues, toca "Ya hice el pago" y la tienda lo verifica. Te avisaremos aquí cuando lo confirme.',to:'pedidos'},
  {v:'2026-12-15.4',t:'Nuevo en Cuenta: únete al grupo de WhatsApp (o pide el enlace a tu sucursal) e invita a un amigo. Toca el logo para verlo en grande. Al aceptar una factura de envío, verás solo los métodos de pago que la tienda acepta.',to:'cuenta'},
  {v:'2026-12-15.3',t:'Ahora también revisas tu factura de envío: puedes aceptarla, pedir cambios o rechazarla, y marcar cómo la vas a pagar.',to:'pedidos'},
@@ -581,7 +582,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v56';
+const APP_VER='v57';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -673,7 +674,7 @@ function payWho(){
 }
 function payInfoHtml(){
  const w=payWho(),sel=form.pay.length?form.pay:PAYM,nm=w?w.nombre:((data.tienda&&data.tienda.nombre)||'la tienda');
- const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m);return p?p.nota:'Sin cargos adicionales'};
+ const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m),tp=Number(data.tienda&&data.tienda.transferPct)||0;return p?p.nota:(!w&&m==='Transferencia CUP'&&tp>0?'Cargo extra de '+String(tp).replace('.',',')+' %':'Sin cargos adicionales')};
  return `<small><b>Información de pago de ${esc(nm)}</b></small>`+sel.map(m=>`<div class="row"><div>${esc(m)}</div><small>${esc(nota(m))}</small></div>`).join('');
 }
 async function shrink(file){
@@ -940,10 +941,12 @@ async function repView(){
 /* grupo de WhatsApp de quien te atiende + invitar amigos */
 const GRP=/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,40}$/;
 const groupLink=()=>{const l=data.sucursal?data.sucursal.grupo:(data.tienda&&data.tienda.grupo);return GRP.test(l||'')?l:''};
+/* 5351142908 -> +53 51142908 */
+const phoneFmt=d=>/^53\d{8}$/.test(d)?'+53 '+d.slice(2):'+'+d;
 function inviteLink(){
  const sc=data.sucursal,nombre=(sc?sc.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda',g=groupLink(),tel=shopPhone();
  const app_=location.origin+location.pathname+(sucId?'?s='+encodeURIComponent(sucId):'');
- const txt=`¡Hola! Te invito a conocer ${nombre}: compras en tiendas online y te las llevamos a Cuba.\nEntra aquí: ${app_}${tel?'\nPara pedir tu acceso, escribe por WhatsApp al '+tel+'.':''}${g?'\nÚnete también a nuestro grupo: '+g:''}`;
+ const txt=`¡Hola! Te invito a conocer ${nombre}: compras en tiendas online y te las llevamos a Cuba.\nEntra aquí: ${app_}${tel?'\nPara pedir tu acceso, escribe por WhatsApp al '+phoneFmt(tel)+'.':''}${g?'\nÚnete también a nuestro grupo: '+g:''}`;
  return 'https://api.whatsapp.com/send?text='+encodeURIComponent(txt);
 }
 function groupBox(){
@@ -1173,10 +1176,23 @@ function payBox(p,n){
   return `<div class="card" data-pg="${esc(f.numero)}"><b>¿Ya hiciste el pago?</b><small>Factura ${esc(f.numero)}. Avísale a la tienda para que lo verifique.</small>
    <label for="pgm${esc(f.numero)}">¿Con qué método pagaste?</label><select id="pgm${esc(f.numero)}">${ms.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
    <label for="pgn${esc(f.numero)}">Nota (opcional)</label><input id="pgn${esc(f.numero)}" maxlength="150" placeholder="Ej.: pagué la mitad">
-   <button class="pri" data-pgx="${esc(f.numero)}">Ya hice el pago</button></div>`;
+   <button class="pri" data-pgx="${esc(f.numero)}">Ya hice el pago</button>
+   <button data-vc="${esc(f.numero)}" data-ms="${esc(ms.join('|'))}" style="margin-top:8px">Ver dónde pagar</button><div id="vc${esc(f.numero)}" hidden></div></div>`;
  }).join('');
 }
+/* las cuentas de los métodos que eligió, para copiarlas sin salir de aquí */
+function cuentasDe(ms){
+ const ct=data.sucursal,l=(data.tienda&&data.tienda.cuentas)||[];
+ return l.filter(c=>ms.some(m=>String(c.metodo).startsWith(m))).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
+}
 function payBind(){
+ app.querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{
+  const box=app.querySelector('[id="vc'+b.dataset.vc+'"]'),ms=b.dataset.ms.split('|'),l=cuentasDe(ms);
+  if(!box.hidden){box.hidden=true;b.textContent='Ver dónde pagar';return}
+  box.innerHTML=l.length?l.map((c,i)=>`<div class="card"><b>${esc(c.metodo)}</b><small style="white-space:pre-line;user-select:all;-webkit-user-select:all">${esc(c.info)}</small><button data-cp2="${i}">Copiar</button></div>`).join(''):'<p class="note">Escríbele a la tienda para que te dé los datos de pago.</p>';
+  box.hidden=false;b.textContent='Ocultar cuentas';
+  box.querySelectorAll('[data-cp2]').forEach(x=>x.onclick=()=>navigator.clipboard.writeText(l[+x.dataset.cp2].info).then(()=>say('Copiado.')).catch(()=>say('Mantén el dedo sobre el texto para copiarlo.')));
+ });
  app.querySelectorAll('[data-pgx]').forEach(b=>b.onclick=async()=>{
   const num=b.dataset.pgx;b.disabled=true;
   try{await api('/api/pago/avisar',{numero:num,metodo:app.querySelector('[id="pgm'+num+'"]').value,nota:app.querySelector('[id="pgn'+num+'"]').value.trim()});say('Listo, avisamos a la tienda de tu pago.');await refresh(true)}
