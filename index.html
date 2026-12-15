@@ -240,6 +240,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.7',t:'Ahora, al avisar tu pago, cuentas cuánto pagaste por cada método y qué hacer si te sobra o te falta (propina, fondo, pagar el resto después…). También puedes dejar una propina o pedir cancelar una factura.',to:'pedidos'},
  {v:'2026-12-15.6',t:'En tu pedido, junto a "Ya hice el pago" hay un botón "Ver dónde pagar" con las cuentas de tus métodos para copiarlas. Y al elegir Transferencia CUP en la tienda ahora ves su cargo extra.',to:'pedidos'},
  {v:'2026-12-15.5',t:'Nuevo en tus pedidos: cuando pagues, toca "Ya hice el pago" y la tienda lo verifica. Te avisaremos aquí cuando lo confirme.',to:'pedidos'},
  {v:'2026-12-15.4',t:'Nuevo en Cuenta: únete al grupo de WhatsApp (o pide el enlace a tu sucursal) e invita a un amigo. Toca el logo para verlo en grande. Al aceptar una factura de envío, verás solo los métodos de pago que la tienda acepta.',to:'cuenta'},
@@ -582,7 +583,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='v57';
+const APP_VER='v58';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1166,18 +1167,27 @@ function compBind(p,n){
   try{await api('/api/compensacion',{numero:p.factura.numero,opcion:k});p.comp.elige=k;write('cliente-datos',data);say('¡Listo! Avisamos a la tienda.');order(n)}catch(e){b.disabled=false;say(e.message)}
  };
 }
-/* "Ya hice el pago": el cliente avisa y la tienda lo verifica */
+/* "Resumen de mi pago": el cliente cuenta lo que hizo (montos por método, sobrante o faltante) y la tienda lo verifica y lo registra */
+const parseN=s=>parseFloat(String(s||'').replace(/[^\d.]/g,''))||0;
+const PG_K={pagado:'Ya pagué todo',parcial:'Pagué una parte',propina:'Quiero dejar una propina o donación',cancelar:'Quiero cancelar esta factura'};
+const PG_SOBRA={propina:'Dejarlo como propina',fondo:'Añadirlo a mi fondo',devolver:'Que me lo devuelvan',otra:'Otra cosa (la explico en la nota)'};
+const PG_FALTA={despues:'Pago el resto después',fondo:'Completar con mi fondo',ahora:'Voy a pagar la diferencia ahora',ajuste:'Pedir un ajuste (lo explico en la nota)'};
+function pgRate(f){const m=/=\s*([\d.,]+)\s*CUP/.exec(f.tasa||'');if(m)return parseN(m[1]);const ct=data.sucursal||{},t=data.tienda||{};return parseN(ct.tasa||t.tasa)}
+function pgPct(f){const o=(f.opcionesPago||[]).find(x=>/^Transferencia/.test(x.metodo)&&x.cargoPct);return o?parseN(o.cargoPct):Number(data.tienda&&data.tienda.transferPct)||0}
 function payBox(p,n){
  if(p.cancelado)return '';
  return [p.factura,p.envio].filter(f=>f&&['Pendiente','Parcial','Vencida'].includes(f.estado)&&(!f.revision||respOk(f)&&f.respuesta.estado==='aceptada')).map(f=>{
-  const a=f.pagoAviso;
-  if(a&&a.estado==='pendiente')return `<div class="card"><b>💰 Avisaste de tu pago</b><small>Factura ${esc(f.numero)}${a.metodo?' · '+esc(a.metodo):''} · ${esc(fdate(a.fecha))}. La tienda lo está verificando; te avisaremos aquí.</small></div>`;
+  const a=f.pagoAviso,N=esc(f.numero);
+  if(a&&a.estado==='pendiente')return `<div class="card"><b>${a.motivo==='cancelar'?'🗑️ Pediste cancelar esta factura':a.motivo==='propina'?'🎁 Avisaste de tu propina':'💰 Avisaste de tu pago'}</b><small>Factura ${N}${a.metodo&&a.motivo!=='cancelar'?' · '+esc(a.metodo):''} · ${esc(fdate(a.fecha))}. La tienda lo está verificando; te avisaremos aquí.</small></div>`;
   const ok=(f.respuesta&&f.respuesta.metodos||[]).filter(m=>PAYM.includes(m)),pm=(p.metodos||[]).filter(m=>PAYM.includes(m)),ms=ok.length?ok:pm.length?pm:payOpts(f);
-  return `<div class="card" data-pg="${esc(f.numero)}"><b>¿Ya hiciste el pago?</b><small>Factura ${esc(f.numero)}. Avísale a la tienda para que lo verifique.</small>
-   <label for="pgm${esc(f.numero)}">¿Con qué método pagaste?</label><select id="pgm${esc(f.numero)}">${ms.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
-   <label for="pgn${esc(f.numero)}">Nota (opcional)</label><input id="pgn${esc(f.numero)}" maxlength="150" placeholder="Ej.: pagué la mitad">
-   <button class="pri" data-pgx="${esc(f.numero)}">Ya hice el pago</button>
-   <button data-vc="${esc(f.numero)}" data-ms="${esc(ms.join('|'))}" style="margin-top:8px">Ver dónde pagar</button><div id="vc${esc(f.numero)}" hidden></div></div>`;
+  const all=ms.concat(PAYM.filter(m=>!ms.includes(m)));
+  return `<div class="card" data-pg="${N}" data-due="${parseN(f.resta)}" data-rate="${pgRate(f)}" data-tp="${pgPct(f)}" data-all="${esc(all.join('|'))}"><b>Resumen de mi pago</b><small>Factura ${N}. Debes ${esc(f.resta||'')}${f.restaCup?' ('+esc(f.restaCup)+')':''}. Cuéntale a la tienda lo que hiciste; ella lo verifica y lo registra.</small>
+   <label for="pgk${N}">¿Qué quieres hacer?</label><select id="pgk${N}">${Object.entries(PG_K).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <div id="pgb${N}"><div id="pgl${N}"></div><button type="button" data-pgadd="${N}">+ Añadir otro método</button><p class="note" id="pgs${N}"></p><div id="pgd${N}"></div></div>
+   <label for="pgn${N}">Nota (opcional)</label><input id="pgn${N}" maxlength="150" placeholder="Ej.: referencia o aclaración">
+   <button class="pri" data-pgx="${N}" id="pgx${N}">Ya hice el pago</button>
+   <button data-vc="${N}" data-ms="${esc(ms.join('|'))}" style="margin-top:8px">Ver dónde pagar</button><div id="vc${N}" hidden style="margin-top:14px"></div>
+   <small style="margin-top:10px">¿Quieres cambiar algo o tienes una duda? Usa «Pedir cambios» arriba o <a href="https://wa.me/${shopPhone()}" target="_blank" rel="noopener">escríbele a la tienda</a>.</small></div>`;
  }).join('');
 }
 /* las cuentas de los métodos que eligió, para copiarlas sin salir de aquí */
@@ -1193,10 +1203,51 @@ function payBind(){
   box.hidden=false;b.textContent='Ocultar cuentas';
   box.querySelectorAll('[data-cp2]').forEach(x=>x.onclick=()=>navigator.clipboard.writeText(l[+x.dataset.cp2].info).then(()=>say('Copiado.')).catch(()=>say('Mantén el dedo sobre el texto para copiarlo.')));
  });
- app.querySelectorAll('[data-pgx]').forEach(b=>b.onclick=async()=>{
-  const num=b.dataset.pgx;b.disabled=true;
-  try{await api('/api/pago/avisar',{numero:num,metodo:app.querySelector('[id="pgm'+num+'"]').value,nota:app.querySelector('[id="pgn'+num+'"]').value.trim()});say('Listo, avisamos a la tienda de tu pago.');await refresh(true)}
-  catch(e){b.disabled=false;say(e.message)}
+ app.querySelectorAll('[data-pg]').forEach(box=>{
+  const N=box.dataset.pg,due=+box.dataset.due,rate=+box.dataset.rate,tp=+box.dataset.tp,all=box.dataset.all.split('|');
+  const q=id=>box.querySelector('[id="'+id+N+'"]');
+  let rows=[{m:all[0],a:''}];
+  const cupM=m=>m.includes('CUP'),k=()=>q('pgk').value;
+  /* USD que cubre cada línea: a la transferencia CUP se le quita el cargo extra */
+  const usdOf=r=>{const v=parseFloat(String(r.a).replace(',','.'))||0;if(!cupM(r.m))return v;const base=/^Transferencia/.test(r.m)&&tp?v/(1+tp/100):v;return rate?base/rate:0};
+  const sum=()=>rows.reduce((t,r)=>t+usdOf(r),0);
+  const fm=v=>(Math.round(v*100)/100).toFixed(2);
+  const draw=()=>{
+   q('pgl').innerHTML=rows.map((r,i)=>`<div class="row" style="align-items:end"><div><label for="pgm${N}${i?'_'+i:''}">Método</label><select id="pgm${N}${i?'_'+i:''}" data-i="${i}">${all.map(m=>`<option ${m===r.m?'selected':''}>${esc(m)}</option>`).join('')}</select></div><div><label for="pga${N}${i?'_'+i:''}">Monto en ${cupM(r.m)?'CUP':'USD'}</label><input id="pga${N}${i?'_'+i:''}" data-a="${i}" inputmode="decimal" value="${esc(r.a)}" placeholder="${cupM(r.m)&&/^Transferencia/.test(r.m)&&tp?'Lo que transferiste (con cargo)':'Opcional'}"></div>${rows.length>1?`<button type="button" data-x="${i}" aria-label="Quitar" style="flex:0 0 44px">✕</button>`:''}</div>`).join('');
+   q('pgl').querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{rows[+e.dataset.i].m=e.value;draw()});
+   q('pgl').querySelectorAll('[data-a]').forEach(e=>e.oninput=()=>{rows[+e.dataset.a].a=e.value;calc()});
+   q('pgl').querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{rows.splice(+e.dataset.x,1);draw()});
+   calc();
+  };
+  const calc=()=>{
+   const kk=k(),btn=q('pgx'),d=q('pgd'),s=q('pgs'),prev=d.querySelector('select')&&d.querySelector('select').value;
+   q('pgb').hidden=kk==='cancelar';btn.textContent=kk==='cancelar'?'Pedir cancelación':kk==='propina'?'Enviar propina':'Ya hice el pago';
+   const any=rows.some(r=>parseFloat(String(r.a).replace(',','.'))>0);
+   if(kk==='cancelar'||!any){s.textContent=kk==='propina'?'Escribe cuánto quieres dejar.':'';d.innerHTML='';return}
+   if(rows.some(r=>cupM(r.m)&&parseFloat(String(r.a).replace(',','.'))>0)&&!rate){s.textContent='No tengo la tasa para convertir CUP; la tienda lo revisará.';d.innerHTML='';return}
+   const t=sum();
+   if(kk==='propina'){s.textContent='Propina ≈ '+fm(t)+' USD. ¡Gracias!';d.innerHTML='';return}
+   const dif=t-due;
+   if(Math.abs(dif)<0.01){s.textContent='✅ Justo lo que debes ('+fm(due)+' USD).';d.innerHTML='';return}
+   const opts=dif>0?PG_SOBRA:PG_FALTA,cu=rate?' (≈ '+Math.round(Math.abs(dif)*rate).toLocaleString('en-US')+' CUP)':'';
+   s.textContent=dif>0?'Te sobran '+fm(dif)+' USD'+cu+'. ¿Qué hacemos con ese dinero?':'Te faltan '+fm(-dif)+' USD'+cu+'. ¿Cómo lo resolvemos?';
+   d.innerHTML=`<label for="pgo${N}">${dif>0?'Lo que sobra':'Lo que falta'}</label><select id="pgo${N}">${Object.entries(opts).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select>${dif<0?`<div id="pgf${N}"><label for="pgq${N}">¿Cuándo pagas el resto? (opcional)</label><input id="pgq${N}" maxlength="30" placeholder="Ej.: el viernes"></div>`:''}`;
+   if(prev&&opts[prev])d.querySelector('select').value=prev;
+   const so=d.querySelector('select'),fq=d.querySelector('[id="pgf'+N+'"]'),sw=()=>{if(fq)fq.hidden=so.value!=='despues'};so.onchange=sw;sw();
+  };
+  q('pgk').onchange=calc;
+  box.querySelector('[data-pgadd]').onclick=()=>{rows.push({m:all.find(m=>!rows.some(r=>r.m===m))||all[0],a:''});draw()};
+  draw();
+  q('pgx').onclick=async()=>{
+   const btn=q('pgx'),kk=k(),used=rows.filter(r=>parseFloat(String(r.a).replace(',','.'))>0);
+   if(kk==='propina'&&!used.length)return say('Escribe cuánto quieres dejar.');
+   const lineas=used.map(r=>{const v=parseFloat(String(r.a).replace(',','.'));return{metodo:r.m,cur:cupM(r.m)?'CUP':'USD',monto:v,base:cupM(r.m)&&/^Transferencia/.test(r.m)&&tp?Math.round(v/(1+tp/100)*100)/100:v}});
+   const so=q('pgd').querySelector('select'),t=sum();
+   btn.disabled=true;
+   try{await api('/api/pago/avisar',{numero:N,motivo:kk==='pagado'&&used.length&&t<due-0.01?'parcial':kk,metodo:rows[0].m,nota:q('pgn').value.trim(),detalle:kk==='cancelar'?{}:{lineas,usd:t,dif:used.length&&kk!=='propina'?t-due:0,destino:kk==='propina'?'':(so?so.value:''),tasa:rate,fechaResto:q('pgq')?q('pgq').value.trim():''}});
+    say(kk==='cancelar'?'Listo, la tienda revisará tu petición.':'Listo, avisamos a la tienda.');await refresh(true)}
+   catch(e){btn.disabled=false;say(e.message)}
+  };
  });
 }
 function order(n){
