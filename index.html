@@ -240,6 +240,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.97',t:'Ahora ves dónde va cada artículo de tu pedido (comprado, en camino a la agencia, en la agencia, en camino a Cuba…) con su número de rastreo, y te llega un aviso en Novedades cuando cambia.',to:'pedidos'},
  {v:'2026-12-15.96',t:'Ahora la app mira sola, cada poco, si la tienda cambió algo en tus facturas y te lo avisa en Novedades (artículos, total, abonos, vencimiento). Además suena un tonito suave con cada aviso nuevo y al enviar algo; lo puedes apagar en Personalizar.',to:'novedades'},
  {v:'2026-12-15.95',t:'Al avisar tu pago puedes elegir el día y la hora en que pagarás lo que falta. La app te lo recuerda en Inicio con lo que te queda por pagar, y puedes cambiar la fecha desde el pedido.',to:'pedidos'},
  {v:'2026-12-15.9',t:'Si la tienda elimina la factura de un pedido, su solicitud en "Mis solicitudes" se borra sola a las 24 horas y te avisamos con la hora. Si quieres conservarla, toca "Archivar". Además, al añadir una especificación a un artículo (talla, color…) hay un botón ✅ para confirmarla.',to:'solicitudes'},
@@ -482,6 +483,12 @@ function changes(a,b){
    else if(JSON.stringify(g.lineas||[])!==JSON.stringify(f.lineas||[]))out.push({t:`Factura ${nm}: la tienda actualizó los artículos`,k:key(q)});
    if(g.resta!==f.resta&&g.estado===f.estado&&f.estado!=='Pagada')out.push({t:`Factura ${nm}: ahora te quedan ${f.resta} por pagar`,k:key(q)});
    if(f.vence&&g.vence!==f.vence)out.push({t:`Factura ${nm}: vence el ${fdate(f.vence)}`,k:key(q)});
+  }
+  /* seguimiento por artículo */
+  if(f&&g&&f.articulos){
+   const ant=new Map((g.articulos||[]).map(a=>[a.texto,a.estado])),enAg=ff=>ff&&ff.articulos&&ff.articulosTodos&&ff.articulos.every(a=>ESTADOS_AGENCIA.includes(a.estado));
+   for(const a of f.articulos)if(ant.get(a.texto)!==a.estado)out.push({t:`Tu artículo «${a.texto.replace(/^[\d.,]+ x /,'')}» (${f.numero}): ${a.estado}`,k:key(q)});
+   if(enAg(f)&&!enAg(g))out.push({t:`¡Todos los artículos de tu factura ${f.numero} ya están en la agencia! 📦`,k:key(q)});
   }}}
  const fa=(a.datos.fondo||{}).texto,fb=(b.datos.fondo||{}).texto;
  if(b.datos.fondo&&fa!==fb)out.push({t:`Tu fondo ahora es ${fb}`,to:'fondo'});
@@ -598,7 +605,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.2 (beta)';
+const APP_VER='0.10.3 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1120,10 +1127,12 @@ function brandHead(){
  const m=b.marca||{},c=/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#d6336c';
  return `<div class="brh" style="background:${legible(c)}">${/^data:image\//.test(m.logo||'')?`<img src="${m.logo}" alt="">`:''}<div><b>${esc(b.nombre)}</b>${m.responsable?`<small>Responsable: ${esc(m.responsable)}</small>`:''}${b.telefono?`<small>${esc(b.telefono)}</small>`:''}</div></div>${m.responsable||b.telefono||m.correo?`<details class="brc"><summary>Información de contacto</summary>${m.responsable?`<div>${esc(m.responsable)}</div>`:''}${b.telefono?`<div><a href="tel:${esc(b.telefono.replace(/[^\d+]/g,''))}">${esc(b.telefono)}</a></div>`:''}${m.correo?`<div>${esc(m.correo)}</div>`:''}</details>`:''}`;
 }
+const ESTADOS_AGENCIA=['En la agencia (Miami)','En camino a Cuba','Recibido en Cuba'];
 function invoice(title,f){
  return `<h3>${title} ${esc(f.numero)}</h3><div class="card">${brandHead()}
  <div class="row"><span>${fdate(f.fecha)}</span>${chip(state(f))}</div><div class="sep"></div>
  ${f.lineas.map(l=>`<div class="row"><div>${esc(l.texto)}${l.detalle?`<small>${esc(l.detalle)}</small>`:''}</div><div>${esc(l.importe)}</div></div>`).join('')}
+ ${f.articulos&&f.articulos.length?`<div class="sep"></div><b>Dónde va cada artículo</b>${f.articulos.map(a=>`<div class="row"><div>${esc(a.texto)}${a.rastreo?`<small>${esc(a.tienda?a.tienda+' · ':'')}Rastreo: ${esc(a.rastreo)}</small>`:''}</div><div>${chip(a.estado)}</div></div>`).join('')}`:''}
  <div class="sep"></div>
  ${f.cuentas.map(([a,b,c])=>`<div class="row"><div>${esc(a)}${c?`<small>${esc(c)}</small>`:''}</div><div>${esc(b)}</div></div>`).join('')}
  <div class="sep"></div>
