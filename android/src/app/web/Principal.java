@@ -12,6 +12,7 @@ public class Principal extends Activity {
   static final String INICIO = SITIO + "/Clientes/";
   private WebView web;
   private ValueCallback<Uri[]> archivos;
+  static volatile boolean visible = false;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -50,7 +51,13 @@ public class Principal extends Activity {
         return true;
       }
     });
-    web.loadUrl(INICIO);
+    Revisa.asegurar(this);
+    web.loadUrl(destino(getIntent()));
+  }
+  private String destino(Intent i) { String ir = i == null ? null : i.getStringExtra("ir"); return INICIO + (ir != null && ir.matches("#[a-z]+") ? ir : ""); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (web != null) web.loadUrl(destino(i)); }
+  @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) {
+    if (q == 9) { Revisa.poner(this, r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED); }
   }
   @Override protected void onActivityResult(int q, int r, Intent d) {
     if (q == 7 && archivos != null) { archivos.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r, d)); archivos = null; }
@@ -68,13 +75,26 @@ public class Principal extends Activity {
     web.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:18px sans-serif;padding:24px'><h2>No hay internet</h2><p>Revisa la conexión.</p><button onclick='Nativo.recarga()' style='font-size:20px;width:100%;padding:18px'>Intentar otra vez</button>", "text/html", "utf-8", null);
   }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
-  @Override protected void onPause() { web.onPause(); super.onPause(); }
+  @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); }
+  @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
   /** Funciones que la web puede llamar como Nativo.algo(). */
   final class Puente {
-    @JavascriptInterface public int version() { return 1; }
+    @JavascriptInterface public int version() { return 2; }
+    /** "si": avisos activos; "permiso": los quiere pero Android no los deja; "no": apagados. */
+    @JavascriptInterface public String estado() {
+      if (!Revisa.activo(Principal.this)) return "no";
+      if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return "permiso";
+      return "si";
+    }
+    @JavascriptInterface public void activar() { runOnUiThread(() -> {
+      if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
+      else Revisa.poner(Principal.this, true);
+    }); }
+    @JavascriptInterface public void apagar() { Revisa.poner(Principal.this, false); }
+    /** Abre la pantalla de Android donde se quita el límite de batería. */
+    @JavascriptInterface public void bateria() { runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception x) { } }); }
     @JavascriptInterface public void recarga() { runOnUiThread(() -> web.loadUrl(INICIO)); }
   }
 }
