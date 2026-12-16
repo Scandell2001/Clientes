@@ -395,6 +395,17 @@ function brandApply(){
  let tt=q('meta[name=apple-mobile-web-app-title]');
  if(b){if(!tt){tt=document.createElement('meta');tt.name='apple-mobile-web-app-title';document.head.appendChild(tt)}tt.content=b.nombre}else if(tt)tt.remove();
  document.title=b?b.nombre:'Mis pedidos';
+ tellBrand();
+}
+/* para los avisos del teléfono: nombre, color y logo de la tienda que te atiende */
+function tellBrand(){
+ try{
+  if(!(window.Nativo&&Nativo.marca)||!data)return;
+  const b=brand&&brand.id===sucId&&base?brand:null;
+  const nombre=b?b.nombre:((data.tienda&&data.tienda.nombre)||"Scandell's Store");
+  const icono=b&&b.icono?`${base}/api/marca/${encodeURIComponent(b.id)}/icono.png?v=${encodeURIComponent(b.v||'')}`:new URL('icon-192.png',location.href).href;
+  Nativo.marca(String(nombre),b&&/^#[0-9a-f]{6}$/i.test(b.color||'')?b.color:'',icono);
+ }catch(e){}
 }
 /* encabezado: nombre y logo de quien te atiende */
 function drawHead(){
@@ -447,7 +458,7 @@ async function refresh(loud){
   const d=tidy(await api('/api/mis-datos'));
   const same=data&&JSON.stringify(data)===JSON.stringify(d);
   if(data&&!same){const ch=changes(data,d);if(ch.length){const now=new Date().toISOString();news=[...ch.map(c=>({...c,id:nid(),d:now,r:false})),...news].slice(0,60);write('cliente-novedades',news);snd('aviso')}}
-  data=d;offline=false;write('cliente-datos',d);syncPrefs(d.prefs);
+  data=d;offline=false;write('cliente-datos',d);syncPrefs(d.prefs);tellBrand();
   if(!same||loud)show();
   if(loud)say('Todo al día.');
  }catch(e){
@@ -472,7 +483,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('#avt,#avb,#avp,#avr');if(!b||!window.Nativo)return;
  if(b.id==='avb')return Nativo.bateria();
  if(b.id==='avp'){if(Nativo.probar)Nativo.probar();return say('Debe salir un aviso en la barra del teléfono.')}
- if(b.id==='avr'){if(Nativo.revisarYa){Nativo.revisarYa();say('Revisando… en un momento verás aquí el resultado.');setTimeout(()=>{if(location.hash==='#cuenta')accountView()},6000)}return}
+ if(b.id==='avr'){if(Nativo.revisarYa){Nativo.revisarYa();say('La app está abierta, así que ya estás al día. Los avisos salen cuando la app está cerrada.');setTimeout(()=>{if(location.hash==='#cuenta')accountView()},6000)}return}
  if(Nativo.estado()==='si')Nativo.apagar();else Nativo.activar();
  setTimeout(()=>{if(location.hash==='#cuenta')accountView()},1500);
 });
