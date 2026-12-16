@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de avisos</title>
+<style>body{font:16px system-ui;margin:0;padding:18px;max-width:520px;margin:auto;background:#fafafa;color:#222}button{display:block;width:100%;padding:14px;margin:10px 0;font-size:16px;border-radius:12px;border:1px solid #888;background:#fff}li{margin:6px 0}.ok{color:#0a7a2f}.no{color:#b00020}pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#eee;padding:8px;border-radius:8px}</style></head><body>
+<h2>Prueba de avisos</h2><p>Pulsa los botones en orden y dime qué sale en cada línea.</p>
+<ul id="r"></ul>
+<button id="b1">1. Pedir permiso de avisos</button>
+<button id="b2">2. Aviso de prueba (local)</button>
+<button id="b3">3. Suscribirme a push</button>
+<pre id="sub"></pre>
+<script>
+const KEY='BB1JJSdBV18P160yliBoLMlapQb06DZPqLEuQUBayBhRBn_m9WuWNSd5Mizi-8LtEDKYiMeGYaWbjUwhlRWZwFM';const r=document.getElementById('r');
+const say=(t,ok)=>{const l=document.createElement('li');l.textContent=t;l.className=ok===undefined?'':ok?'ok':'no';r.appendChild(l)};
+const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-s.length%4)%4)),c=>c.charCodeAt(0));
+say('Instalada como app: '+((matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'sí':'no (en navegador)'));
+say('Service worker: '+('serviceWorker' in navigator?'disponible':'NO disponible'),'serviceWorker' in navigator);
+say('Notificaciones: '+('Notification' in window?'disponible':'NO disponible'),'Notification' in window);
+say('Push: '+('PushManager' in window?'disponible':'NO disponible'),'PushManager' in window);
+say('Permiso actual: '+(window.Notification?Notification.permission:'—'));
+const reg=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready);
+b1.onclick=async()=>{try{const p=await Notification.requestPermission();say('Permiso: '+p,p==='granted')}catch(e){say('Error permiso: '+e.message,false)}};
+b2.onclick=async()=>{try{const g=await reg();await g.showNotification('Scandell\'s Store',{body:'Así se verá un aviso en tu teléfono 🔔',icon:'icon-192.png',tag:'prueba'});say('Aviso local enviado: ¿lo ves en la barra de avisos?',true)}catch(e){say('Error aviso: '+e.message,false)}};
+b3.onclick=async()=>{try{const g=await reg();const s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(KEY)});say('Suscripción creada ✔ (servidor: '+new URL(s.endpoint).host+')',true);sub.textContent=JSON.stringify(s)}catch(e){say('Error suscripción: '+e.message,false)}};
+</script></body></html>
