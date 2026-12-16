@@ -669,7 +669,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.3 (beta)';
+const APP_VER='0.10.4 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
