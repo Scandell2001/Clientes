@@ -246,6 +246,7 @@ const base=(()=>{let s=(typeof SERVIDOR==='string'?SERVIDOR:'').trim().replace(/
 const BG=/[?&]bg=1/.test(location.search);
 let token=read('cliente-ficha'),data=read('cliente-datos'),offline=false,busy=false;
 /* Marca de la sucursal: el enlace que ella manda lleva su código (?s=…). Con él esta app se instala con su nombre y su icono. */
+const refUrl=(()=>{try{const r=(new URLSearchParams(location.search).get('ref')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,12).toUpperCase();if(r)localStorage.setItem('cliente-ref',r);return r||localStorage.getItem('cliente-ref')||''}catch(e){return''}})();
 const sucUrl=(()=>{try{return(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)}catch(e){return''}})();
 let sucId=sucUrl||read('cliente-suc')||'',brand=read('cliente-marca');
 if(!brand||brand.id!==sucId)brand=null;
@@ -272,6 +273,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.4',t:'Nuevo: «Invita y gana» en tu cuenta. Comparte tu enlace con amigos; cuando reciban su acceso aparecerán ahí.',to:'cuenta'},
  {v:'2026-12-16.3',t:'Cuando la tienda te pida una aclaración sobre una factura, la verás dentro de ese pedido y podrás responder ahí mismo, sin salir de la app.',to:'pedidos'},
  {v:'2026-12-16.2',t:'Al añadir una especificación ahora hay un botón verde con un «+», y puedes editarla o quitarla cuando quieras. Además, la app se desliza con más fluidez al hacer scroll rápido.',to:'nuevo'},
  {v:'2026-12-16.1',t:'Botones nuevos, con aspecto de cristal y el color de tu tema, iguales en toda la app. Además, en la app de Android puedes activar los avisos del teléfono desde Mi cuenta.',to:'cuenta'},
@@ -451,7 +453,7 @@ function syncBrand(){
  sucId=sid;brand=null;write('cliente-suc',sid||null);write('cliente-marca',null);
  if(sid)loadBrand();else{brandApply()}
 }
-function forget(){token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);write('cliente-prefs',null);write('cliente-aclar',null);write('cliente-estilo',null);location.hash=''}
+function forget(){refInfo=null;token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);write('cliente-prefs',null);write('cliente-aclar',null);write('cliente-estilo',null);location.hash=''}
 async function refresh(loud){
  if(BG||!token||busy||locked)return;
  busy=true;
@@ -594,7 +596,10 @@ function login(){
  <form id="f"><label for="tel">Teléfono</label><input id="tel" type="tel" maxlength="20" autocomplete="tel" required>
  <label for="pin">PIN (6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
  <button class="pri" id="go">Entrar</button></form>
- <p class="muted center">Si olvidaste tu PIN, pide uno nuevo a la tienda.</p>`;
+ <p class="muted center">Si olvidaste tu PIN, pide uno nuevo a la tienda.</p>
+ <button type="button" id="rgo">Aún no tengo acceso: pedirlo</button>`;
+ $('#rgo').onclick=regView;
+ if(/[?&]ref=/.test(location.search)&&!window.__regShown){window.__regShown=1;setTimeout(regView,0)}
  $('#f').onsubmit=async e=>{
   e.preventDefault();
   $('#go').disabled=true;$('#go').textContent='Entrando…';
@@ -607,6 +612,33 @@ function login(){
    say(err.message);
    if($('#go')){$('#go').disabled=false;$('#go').textContent='Entrar'}
   }
+ };
+}
+/* solicitud de acceso (con enlace de un amigo o sin él) */
+async function regView(){
+ app.innerHTML=`<h2>Pedir mi acceso</h2><p class="muted">Cargando…</p>`;
+ let info;try{info=await api('/api/registro/info',{ref:refUrl})}catch(e){app.innerHTML=`<h2>Pedir mi acceso</h2><p class="note">${esc(e.message)}</p><button id="rb">Volver</button>`;$('#rb').onclick=login;return}
+ app.innerHTML=`<h2>Pedir mi acceso</h2>
+ ${info.invita?`<p class="note">${esc(info.invita)} te invitó a conocer la tienda.</p>`:''}
+ <p class="muted">Déjanos tus datos y quien te atiende te dará tu acceso. Así te llevamos tus compras de tiendas online a Cuba.</p>
+ <form id="rf"><label for="rn">Nombre y apellidos</label><input id="rn" maxlength="80" autocomplete="name" required>
+ <label for="rt">Teléfono</label><input id="rt" type="tel" maxlength="20" autocomplete="tel" required>
+ <label for="rp">Provincia</label><select id="rp" required><option value="">Elige tu provincia</option>${(info.provincias||[]).map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+ <label for="rd">Dirección para las entregas</label><input id="rd" maxlength="200" autocomplete="street-address" required>
+ <button class="pri" id="rs">Enviar solicitud</button></form>
+ <button type="button" id="rb">Volver</button>`;
+ $('#rb').onclick=login;
+ $('#rf').onsubmit=async e=>{
+  e.preventDefault();$('#rs').disabled=true;
+  try{
+   const d=await api('/api/registro/pedir',{nombre:$('#rn').value,telefono:$('#rt').value,provincia:$('#rp').value,direccion:$('#rd').value,ref:refUrl});
+   const q=d.quien||{},tel=String(q.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
+   const msg=`Hola, pedí mi acceso a la app con el teléfono ${$('#rt').value.trim()}. Soy ${$('#rn').value.trim()}.`;
+   app.innerHTML=`<h2>¡Solicitud enviada!</h2><p>${d.repetido?'Ya teníamos tu solicitud.':''} ${q.nombre?esc(q.nombre)+' la revisará y te dará tu PIN.':'La revisarán y te darán tu PIN.'}</p>
+   ${n?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a><small>Así confirmamos que el número es tuyo y vamos más rápido.</small>`:''}
+   <button id="rb">Ir a entrar</button>`;
+   $('#rb').onclick=login;
+  }catch(err){say(err.message);$('#rs').disabled=false}
  };
 }
 const respOk=f=>!!(f&&f.respuesta&&f.respuesta.vigente);
@@ -669,7 +701,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.4 (beta)';
+const APP_VER='0.10.5 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1081,6 +1113,20 @@ function inviteLink(){
  const txt=`¡Hola! Te invito a conocer ${nombre}: compras en tiendas online y te las llevamos a Cuba.\nEntra aquí: ${app_}${tel?'\nPara pedir tu acceso, escribe por WhatsApp al '+phoneFmt(tel)+'.':''}${g?'\nÚnete también a nuestro grupo: '+g:''}`;
  return 'https://api.whatsapp.com/send?text='+encodeURIComponent(txt);
 }
+let refInfo=null;
+function refLink(){return location.origin+location.pathname+'?ref='+encodeURIComponent((refInfo&&refInfo.codigo)||'')}
+async function refLoad(){try{refInfo=await api('/api/referido/mio',{});const b=document.getElementById('refbox');if(b)b.outerHTML=refBox()}catch(e){}}
+function refBox(){
+ if(!refInfo)return `<div class="card" id="refbox"><b>Invita y gana</b><small>Cargando tu enlace…</small></div>`;
+ const nombre=(data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda';
+ const txt=`¡Hola! Te invito a ${nombre}: compras en tiendas online y te las llevamos a Cuba. Pide tu acceso con mi enlace: ${refLink()}`;
+ const ls=refInfo.invitados||[];
+ return `<div class="card" id="refbox"><b>Invita y gana</b><small>Comparte tu enlace personal. Cuando tu amigo reciba su acceso aparecerá aquí.</small>
+ <a class="btn gold" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Invitar por WhatsApp</a>
+ <button type="button" id="refcp">Copiar mi enlace</button>
+ ${ls.length?`<h4 style="margin:14px 0 4px">Tus invitados (${ls.length})</h4>${ls.map(x=>`<div class="row"><div>${esc(x.nombre||'Amigo')}<small>${esc(x.estado)}</small></div></div>`).join('')}`:'<small>Todavía no tienes invitados.</small>'}</div>`;
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('#refcp');if(!b)return;try{await navigator.clipboard.writeText(refLink());say('Enlace copiado.')}catch(er){say(refLink())}});
 function groupBox(){
  const g=groupLink(),sc=data.sucursal;
  const main=g?`<a class="btn" href="${esc(g)}" target="_blank" rel="noopener noreferrer">Unirme al grupo de WhatsApp</a><small>Ahí te avisamos de cambios y novedades especiales.</small>`
@@ -1105,7 +1151,7 @@ function accountView(){
  <h3>Personalización</h3>
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
  <h3>Comunidad</h3>
- ${groupBox()}
+ ${groupBox()}${refBox()}
  <h3>Tienda</h3>
  ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  <a class="card go" href="#reporte"><div><span>Errores, ideas, quejas o preguntas</span><b>Enviar un comentario o reporte</b></div></a>
@@ -1113,6 +1159,7 @@ function accountView(){
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
+ refLoad();
  if($('#grq'))$('#grq').onclick=async()=>{const b=$('#grq');b.disabled=true;try{const r=await api('/api/grupo/pedir',{});if(r.grupo)data.sucursal.grupo=r.grupo;else data.sucursal.grupoPedido=true;write('cliente-datos',data);say(r.grupo?'¡Tu sucursal ya tiene su grupo!':'Listo, se lo pedimos a tu sucursal.');accountView()}catch(e){b.disabled=false;say(e.message)}};
  $('#bds').onclick=async()=>{
   const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();
