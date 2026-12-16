@@ -29,7 +29,19 @@ public class Principal extends Activity {
       @Override public void onReceivedError(WebView w, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) sinRed(); }
       @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) { recreate(); return true; }
     });
+    s.setSupportMultipleWindows(true); s.setJavaScriptCanOpenWindowsAutomatically(true);
     web.setWebChromeClient(new WebChromeClient() {
+      /** window.open y enlaces con target=_blank: se abren fuera (WhatsApp, otras webs) o aquí si son de la tienda. */
+      @Override public boolean onCreateWindow(WebView w, boolean dialog, boolean gesto, android.os.Message m) {
+        final WebView t = new WebView(Principal.this);
+        t.setWebViewClient(new WebViewClient() {
+          private void ir(Uri u) { if (nuestra(u)) web.loadUrl(u.toString()); else fuera(u); t.destroy(); }
+          @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { ir(r.getUrl()); return true; }
+          @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap b) { if (url != null && !"about:blank".equals(url)) ir(Uri.parse(url)); }
+        });
+        ((WebView.WebViewTransport) m.obj).setWebView(t); m.sendToTarget();
+        return true;
+      }
       @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (archivos != null) archivos.onReceiveValue(null);
         archivos = cb;
@@ -48,8 +60,8 @@ public class Principal extends Activity {
   /** Llamadas, SMS, WhatsApp y otras webs se abren en su propia app. */
   private void fuera(Uri u) {
     String e = String.valueOf(u.getScheme());
-    if (!Arrays.asList("tel", "sms", "smsto", "mailto", "https").contains(e)) return;
-    try { startActivity(new Intent("tel".equals(e) ? Intent.ACTION_DIAL : "https".equals(e) ? Intent.ACTION_VIEW : Intent.ACTION_SENDTO, u)); }
+    if (!Arrays.asList("tel", "sms", "smsto", "mailto", "https", "whatsapp").contains(e)) return;
+    try { startActivity(new Intent("tel".equals(e) ? Intent.ACTION_DIAL : ("https".equals(e) || "whatsapp".equals(e)) ? Intent.ACTION_VIEW : Intent.ACTION_SENDTO, u)); }
     catch (ActivityNotFoundException x) { }
   }
   private void sinRed() {
