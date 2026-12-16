@@ -19,6 +19,10 @@ header b{font:700 18px Georgia,serif;flex:1;min-width:0}
 main{max-width:520px;margin:0 auto;padding:18px 16px 40px;animation:in .16s ease-out}
 @keyframes in{from{opacity:0}}
 html,body{overflow-x:clip}
+*{-webkit-tap-highlight-color:transparent}
+button,.btn,.chip,label{overflow-wrap:anywhere}
+.seg button{min-width:max-content!important;flex:1 1 auto!important;padding-left:12px!important;padding-right:12px!important}
+nav button{outline:none}
 @media (prefers-reduced-motion:reduce){main{animation:none}}
 h2{font:700 23px Georgia,serif;margin:2px 0 14px}
 h2 .ph{font:400 13px system-ui,sans-serif;color:#9b97a3;white-space:nowrap}
@@ -426,6 +430,7 @@ async function refresh(loud){
 
 /* abre WhatsApp directo; si no responde, usa el enlace web */
 const shopPhone=()=>{let d=String((data&&(data.sucursal&&data.sucursal.telefono||data.tienda.telefono))||'').replace(/\D/g,'');if(d.length===8)d='53'+d;return d};
+const call=()=>shopPhone()?`<a class="btn" href="tel:+${shopPhone()}">Llamar a la tienda</a>`:'';
 const wa=text=>shopPhone()?`<button class="gold" data-wa="${esc(text)}">Escribir por WhatsApp</button>`:'';
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-wa]');if(!b)return;
@@ -590,7 +595,7 @@ function home(){
  ${live.slice(0,3).map(([p,n])=>orderRow(p,n)).join('')||emptyBox('📦','No tienes pedidos en curso.','Cuando hagas un pedido, aquí verás cómo avanza.',0,'')}
  ${live.length>3||d.pedidos.length>live.length?'<a class="btn" href="#pedidos">Ver todos mis pedidos</a>':''}`}
  <div style="height:11px"></div>
- ${hd('whatsapp')?'':wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
+ ${hd('whatsapp')?'':wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}${call()}
  <button id="up">Actualizar</button>
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>`;
  $('#up').onclick=()=>refresh(true);
@@ -1042,7 +1047,7 @@ function accountView(){
  <h3>Tienda</h3>
  ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  <a class="card go" href="#reporte"><div><span>Errores, ideas, quejas o preguntas</span><b>Enviar un comentario o reporte</b></div></a>
- ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
+ ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}${call()}
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
