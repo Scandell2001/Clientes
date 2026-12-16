@@ -172,7 +172,7 @@ body.dk .addspec{color:var(--gold-hi)!important}
 body.dk .card.dark{border-color:rgba(255,255,255,.12)}
 body.dk .thumb{opacity:.95}
 body.fl{background:var(--bg1)}
-body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 28%,transparent) 1.5px,transparent 1.8px) 0 0/22px 22px,linear-gradient(180deg,var(--bg1),var(--bgt)) fixed}
+body.pt{background:radial-gradient(circle,color-mix(in srgb,var(--gold,#b8912f) 28%,transparent) 1.5px,transparent 1.8px) 0 0/22px 22px,linear-gradient(180deg,var(--bg1),var(--bgt))}
 .prog{display:block;height:5px;border-radius:3px;background:var(--edge);margin-top:7px;overflow:hidden;max-width:180px}.prog i{display:block;height:100%;background:var(--gold);border-radius:3px}
 .qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.qa a{display:flex;flex-direction:column;gap:3px;text-align:center;text-decoration:none;color:inherit;border:1px solid var(--edge);border-radius:14px;padding:11px 6px;background:var(--card,transparent);font-size:13px;line-height:1.25;min-width:0;overflow-wrap:anywhere}.qa a b{font-size:15px}
 .hello{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.hello h2{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -196,27 +196,30 @@ label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;min-he
 input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}
 body.dk main .btn:not(.pri):not(.gold):not(.del),body.dk main>button:not(.pri):not(.gold):not(.del):not(.item):not(.tot),body.dk .actions>button:not(.pri):not(.gold):not(.del){border-color:rgba(255,255,255,.22)}
 /* ===== botones de cristal: un solo modelo, con el color del tema ===== */
-:is(main,#lock,#undo,.sheet) :is(button,.btn):not(.item):not(.tot):not(.hup):not(.del):not(.pri):not(.gold):not(.on),.actions>button:not(.del):not(.pri):not(.gold):not(.on){
+:is(main,#lock,#undo,.sheet) :is(button,.btn):not(.plus):not(.item):not(.tot):not(.hup):not(.del):not(.pri):not(.gold):not(.on),.actions>button:not(.del):not(.pri):not(.gold):not(.on){
  background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.38))!important;color:var(--ink)!important;
  border:1px solid rgba(255,255,255,.7)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(22,21,26,.06),0 0 0 1px rgba(22,21,26,.09),0 8px 18px -10px rgba(22,21,26,.35)!important;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+ }
 :is(main,#lock,#undo,.sheet) :is(button,.btn).pri,:is(main,#lock,#undo,.sheet) :is(button,.btn).gold,:is(main,#lock,#undo,.sheet) .seg button.on,:is(main,#lock) .emo button.on,.actions>button.pri,.actions>button.gold,.actions>button.on{
  background:linear-gradient(180deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.06) 48%,rgba(0,0,0,.06) 100%),linear-gradient(180deg,var(--g1),var(--g2))!important;color:var(--on)!important;
  border:1px solid rgba(255,255,255,.6)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.14),0 8px 18px -8px var(--g2)!important;
- -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+ }
 :is(main,#lock,#undo,.sheet) :is(button,.btn).del,.actions>button.del{
  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(163,45,34,.10))!important;color:#a32d22!important;
  border:1px solid rgba(163,45,34,.4)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 18px -12px rgba(163,45,34,.5)!important}
-:is(main,#lock,#undo,.sheet) :is(button,.btn):not(.item):not(.tot):not(.hup):active,.actions>button:active{transform:scale(.985)}
-body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn):not(.item):not(.tot):not(.hup):not(.del):not(.pri):not(.gold):not(.on),body.dk .actions>button:not(.del):not(.pri):not(.gold):not(.on){
+:is(main,#lock,#undo,.sheet) :is(button,.btn):not(.plus):not(.item):not(.tot):not(.hup):active,.actions>button:active{transform:scale(.985)}
+body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn):not(.plus):not(.item):not(.tot):not(.hup):not(.del):not(.pri):not(.gold):not(.on),body.dk .actions>button:not(.del):not(.pri):not(.gold):not(.on){
  background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.05))!important;color:#f1eff5!important;
  border:1px solid rgba(255,255,255,.22)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.25),0 10px 20px -12px #000!important}
 body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>button.del{
  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,90,70,.12))!important;color:#ff9b8f!important;border-color:rgba(255,120,100,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 20px -12px #000!important}
+
+.plus{display:inline-grid!important;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),linear-gradient(180deg,#4fcf84,#1f9d55)!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 16px -8px #1f9d55!important}
+.plus svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 </style>
 </head>
 <body>
@@ -269,6 +272,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.2',t:'Al añadir una especificación ahora hay un botón verde con un «+», y puedes editarla o quitarla cuando quieras. Además, la app se desliza con más fluidez al hacer scroll rápido.',to:'nuevo'},
  {v:'2026-12-16.1',t:'Botones nuevos, con aspecto de cristal y el color de tu tema, iguales en toda la app. Además, en la app de Android puedes activar los avisos del teléfono desde Mi cuenta.',to:'cuenta'},
  {v:'2026-12-15.97',t:'Ahora ves dónde va cada artículo de tu pedido (comprado, en camino a la agencia, en la agencia, en camino a Cuba…) con su número de rastreo, y te llega un aviso en Novedades cuando cambia.',to:'pedidos'},
  {v:'2026-12-15.96',t:'Ahora la app mira sola, cada poco, si la tienda cambió algo en tus facturas y te lo avisa en Novedades (artículos, total, abonos, vencimiento). Además suena un tonito suave con cada aviso nuevo y al enviar algo; lo puedes apagar en Personalizar.',to:'novedades'},
@@ -461,11 +465,14 @@ function avisosBox(){
  const e=Nativo.estado();
  return `<h3>Avisos en el teléfono</h3><div class="card"><small style="display:block">${e==='si'?'Activados ✓ Te avisamos aunque la app esté cerrada. La revisión se hace cada pocos minutos.':e==='permiso'?'Android no deja mostrar avisos. Actívalos en Ajustes del teléfono › Aplicaciones › Scandell\'s Store › Notificaciones.':'Recibe un aviso en el teléfono cuando haya algo nuevo en tus pedidos, aunque la app esté cerrada.'}</small>
  <button id="avt" style="margin-top:10px">${e==='si'?'Apagar los avisos':'Activar los avisos'}</button>
+ ${e==='si'?`<small style="display:block;margin-top:10px">${esc(Nativo.ultima?Nativo.ultima():'')}</small><button id="avp">Probar un aviso ahora</button><button id="avr">Revisar novedades ahora</button>`:''}
  ${e==='si'?'<button id="avb">Evitar que Android los retrase</button><small style="display:block;margin-top:10px">En algunos teléfonos hay que elegir «Sin restricciones» para que lleguen a tiempo.</small>':''}</div>`;
 }
 document.addEventListener('click',e=>{
- const b=e.target.closest('#avt,#avb');if(!b||!window.Nativo)return;
+ const b=e.target.closest('#avt,#avb,#avp,#avr');if(!b||!window.Nativo)return;
  if(b.id==='avb')return Nativo.bateria();
+ if(b.id==='avp'){if(Nativo.probar)Nativo.probar();return say('Debe salir un aviso en la barra del teléfono.')}
+ if(b.id==='avr'){if(Nativo.revisarYa){Nativo.revisarYa();say('Revisando… en un momento verás aquí el resultado.');setTimeout(()=>{if(location.hash==='#cuenta')accountView()},6000)}return}
  if(Nativo.estado()==='si')Nativo.apagar();else Nativo.activar();
  setTimeout(()=>{if(location.hash==='#cuenta')accountView()},1500);
 });
@@ -792,7 +799,7 @@ function newForm(){
   <div id="ot${i}" ${a.tienda==='Otra'?'':'hidden'}><label for="on${i}">Nombre de la tienda (opcional)</label><input id="on${i}" data-f="otra" data-i="${i}" maxlength="30" autocomplete="off" placeholder="Ej.: DokiDoki" value="${esc(a.otra||'')}"></div>
   <label>¿Tu artículo tiene especificaciones? <small>(talla, color, modelo…)</small></label>
   <div class="seg" role="group" aria-label="¿Tiene especificaciones?"><button data-sq="${i}:si" class="${a.spq==='si'?'on':''}" aria-pressed="${a.spq==='si'}">Sí</button><button data-sq="${i}:no" class="${a.spq==='no'?'on':''}" aria-pressed="${a.spq==='no'}">No</button></div>
-  ${a.spq==='si'?`${a.specs.map((x,j)=>x.ok&&x.v.trim()?`<div class="spec specok"><div class="specrow"><span class="spv"><b>${x.k==='Otras especificaciones'?'Nota':esc(x.k)}:</b> ${esc(x.v)}</span><button class="e" data-se="${i}:${j}" aria-label="Editar ${esc(x.k)}">✏️</button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`:`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="ok" data-so="${i}:${j}" aria-label="Confirmar ${esc(x.k)}">✅</button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
+  ${a.spq==='si'?`${a.specs.map((x,j)=>x.ok&&x.v.trim()?`<div class="spec specok"><div class="specrow"><span class="spv"><b>${x.k==='Otras especificaciones'?'Nota':esc(x.k)}:</b> ${esc(x.v)}</span><button class="e" data-se="${i}:${j}" aria-label="Editar ${esc(x.k)}">✏️</button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`:`<div class="spec"><label for="sp${i}_${j}">${esc(x.k)}</label><div class="specrow"><input id="sp${i}_${j}" data-sp="${i}:${j}" maxlength="120" value="${esc(x.v)}" placeholder="${x.k==='Otras especificaciones'?'Escribe aquí':'Ej.: '+({Talla:'M',Color:'Negro',Modelo:'2024',Medida:'30 cm',Tamaño:'Grande'}[x.k]||'')}"><button class="ok plus" data-so="${i}:${j}" aria-label="Añadir ${esc(x.k)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="x" data-sx="${i}:${j}" aria-label="Quitar ${esc(x.k)}">✕</button></div></div>`).join('')}
   <button class="addspec" data-menu="${i}" aria-expanded="${a.menu}">+ Añadir especificación</button>
   ${a.menu?`<div class="specmenu">${SPECS.filter(k=>k==='Otras especificaciones'||!a.specs.some(x=>x.k===k)).map(k=>`<button data-pick="${i}:${esc(k)}">${esc(k)}</button>`).join('')}</div>`:''}`:''}
   ${a.foto?`<img class="thumb" src="${a.foto}" alt="Foto del artículo ${i+1}"><button data-nofoto="${i}">Quitar foto</button>`:`<label class="filebtn" for="fo${i}">Añadir una foto (opcional)</label><input id="fo${i}" data-foto="${i}" type="file" accept="image/*" hidden>`}
