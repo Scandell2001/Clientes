@@ -7,10 +7,11 @@ import android.webkit.*;
 
 /** Cada pocos minutos abre la app sin pantalla, mira si hay novedades y las muestra como avisos del teléfono. */
 public class Revisa extends JobService {
-  static final int TAREA = 1;
+  static final int TAREA = 1, AHORA = 2;
   static final String CANAL = "avisos";
   private WebView web;
   private JobParameters pj;
+  private int avisos = 0;
   private final Handler h = new Handler(Looper.getMainLooper());
   private final Runnable limite = () -> fin();
 
@@ -46,10 +47,27 @@ public class Revisa extends JobService {
     } catch (Throwable x) { falla(c, x); }
   }
 
+  /** Pide una revisión inmediata (para probar). */
+  static void ahora(Context c) {
+    try {
+      JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+      js.schedule(new JobInfo.Builder(AHORA, new ComponentName(c, Revisa.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setOverrideDeadline(1000).build());
+    } catch (Throwable x) { falla(c, x); }
+  }
+  static void anota(Context c, String k, String v) { try { c.getSharedPreferences("avisos", 0).edit().putString(k, v).apply(); } catch (Throwable x) { } }
+  static String resumen(Context c) {
+    android.content.SharedPreferences sp = c.getSharedPreferences("avisos", 0);
+    long t = sp.getLong("ult", 0);
+    if (t == 0) return "Todavía no ha hecho ninguna revisión.";
+    long min = Math.max(0, (System.currentTimeMillis() - t) / 60000);
+    return "Última revisión: hace " + min + " min. " + sp.getString("res", "");
+  }
+
   @Override public boolean onStartJob(JobParameters p) {
-    if (!activo(this)) return false;
-    if (Principal.visible) { programar(this); return false; }
-    pj = p;
+    if (!activo(this) && p.getJobId() != AHORA) return false;
+    if (Principal.visible) { anota(this, "res", "La app estaba abierta, no hizo falta."); getSharedPreferences("avisos", 0).edit().putLong("ult", System.currentTimeMillis()).apply(); if (p.getJobId() == TAREA) programar(this); return false; }
+    avisos = 0; pj = p;
+    getSharedPreferences("avisos", 0).edit().putLong("ult", System.currentTimeMillis()).putString("res", "Revisando…").apply();
     h.post(() -> { try { abrir(); } catch (Throwable x) { falla(this, x); fin(); } });
     h.postDelayed(limite, 45000);
     return true;
@@ -76,14 +94,15 @@ public class Revisa extends JobService {
     if (pj == null) return;
     JobParameters p = pj; pj = null;
     try { cerrar(); } catch (Throwable x) { }
+    anota(this, "res", avisos > 0 ? "Mostró " + avisos + " aviso(s)." : "Sin novedades.");
     jobFinished(p, false);
-    programar(this);
+    if (activo(this)) programar(this);
   }
 
   final class Puente {
     @JavascriptInterface public int version() { return 2; }
     @JavascriptInterface public void recarga() { }
-    @JavascriptInterface public void aviso(String titulo, String texto) { mostrar(Revisa.this, titulo, texto); }
+    @JavascriptInterface public void aviso(String titulo, String texto) { avisos++; mostrar(Revisa.this, titulo, texto); }
     @JavascriptInterface public void listo() { h.post(() -> fin()); }
   }
 

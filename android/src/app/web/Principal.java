@@ -101,6 +101,11 @@ public class Principal extends Activity {
       if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
       else Revisa.poner(Principal.this, true);
     }); }
+    @JavascriptInterface public String ultima() { return Revisa.resumen(Principal.this); }
+    /** Muestra una notificación de prueba ahora mismo. */
+    @JavascriptInterface public void probar() { Revisa.mostrar(Principal.this, "Prueba de aviso", "Si ves esto, las notificaciones del teléfono funcionan ✔"); }
+    /** Hace una revisión sin esperar. */
+    @JavascriptInterface public void revisarYa() { Revisa.ahora(Principal.this); }
     @JavascriptInterface public void apagar() { Revisa.poner(Principal.this, false); }
     /** Abre la pantalla de Android donde se quita el límite de batería. */
     @JavascriptInterface public void bateria() { runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception x) { } }); }
