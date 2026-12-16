@@ -17,7 +17,12 @@ header button.hup{margin:0 0 0 auto;flex:none;width:36px;height:36px;padding:0;b
 header img{width:40px;height:40px;object-fit:contain;border-radius:11px;background:#fff}
 header b{font:700 18px Georgia,serif;flex:1;min-width:0}
 main{max-width:520px;margin:0 auto;padding:18px 16px 40px;animation:in .16s ease-out}
-@keyframes in{from{opacity:0;transform:translateX(24px)}}
+@keyframes in{from{opacity:0}}
+html,body{overflow-x:clip}
+*{-webkit-tap-highlight-color:transparent}
+button,.btn,.chip,label{overflow-wrap:anywhere}
+.seg button{min-width:max-content!important;flex:1 1 auto!important;padding-left:12px!important;padding-right:12px!important}
+nav button{outline:none}
 @media (prefers-reduced-motion:reduce){main{animation:none}}
 h2{font:700 23px Georgia,serif;margin:2px 0 14px}
 h2 .ph{font:400 13px system-ui,sans-serif;color:#9b97a3;white-space:nowrap}
@@ -39,6 +44,7 @@ textarea{resize:vertical;min-height:80px;margin-bottom:8px}
 .card.dark small,.card.dark span{color:#d6d3dc}
 .dark b{color:var(--gold-hi)}
 .card span,.card small{display:block;color:var(--muted);font-size:13px}
+button+small,.btn+small{display:block;margin-top:10px}
 .card b.big{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 a.item{display:flex;justify-content:space-between;align-items:center;gap:10px;color:inherit;text-decoration:none}
 a.item>div{min-width:0;overflow-wrap:anywhere}
@@ -425,6 +431,7 @@ async function refresh(loud){
 
 /* abre WhatsApp directo; si no responde, usa el enlace web */
 const shopPhone=()=>{let d=String((data&&(data.sucursal&&data.sucursal.telefono||data.tienda.telefono))||'').replace(/\D/g,'');if(d.length===8)d='53'+d;return d};
+const call=()=>shopPhone()?`<a class="btn" href="tel:+${shopPhone()}">Llamar a la tienda</a>`:'';
 const wa=text=>shopPhone()?`<button class="gold" data-wa="${esc(text)}">Escribir por WhatsApp</button>`:'';
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-wa]');if(!b)return;
@@ -589,7 +596,7 @@ function home(){
  ${live.slice(0,3).map(([p,n])=>orderRow(p,n)).join('')||emptyBox('📦','No tienes pedidos en curso.','Cuando hagas un pedido, aquí verás cómo avanza.',0,'')}
  ${live.length>3||d.pedidos.length>live.length?'<a class="btn" href="#pedidos">Ver todos mis pedidos</a>':''}`}
  <div style="height:11px"></div>
- ${hd('whatsapp')?'':wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
+ ${hd('whatsapp')?'':wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}${call()}
  <button id="up">Actualizar</button>
  <p class="muted center">Última información: ${fdate(data.fecha)}</p>`;
  $('#up').onclick=()=>refresh(true);
@@ -977,9 +984,10 @@ let repShot='',repLast='',repCat='',repTxt='';
 addEventListener('hashchange',()=>{const h=location.hash;if(h&&h!=='#cuenta'&&h!=='#reporte')repLast=h});
 function repShrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>420000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};im.onerror=()=>no(new Error('No pude leer esa imagen.'));im.src=u})}
 const repDevice=()=>{const m=/\(([^)]*)\)/.exec(navigator.userAgent||'');return ((m?m[1]:'')+' · '+screen.width+'x'+screen.height).slice(0,120)};
+let repList=null;
+const repItems=list=>list.map(r=>`<div class="card"><b>${esc(r.categoria)}</b> <small>${repFd(r.fecha)} · ${esc(REP_ST[r.estado]||r.estado)}</small><p style="margin:6px 0;white-space:pre-wrap">${esc(r.texto)}</p>${r.resp?`<div class="note"><b>Respuesta</b><span style="display:block;white-space:pre-wrap">${esc(r.resp)}</span></div>${r.valor?`<small>Tu valoración: ${r.valor==='up'?'👍':'👎'}</small>`:`<small>¿Te sirvió la respuesta?</small><div class="seg"><button type="button" data-v="up:${esc(r.id)}">👍 Sí</button><button type="button" data-v="down:${esc(r.id)}">👎 No</button></div>`}`:''}</div>`).join('')||'<div class="card">Todavía no has enviado ninguno.</div>';
+const repFd=s=>{try{return new Date(s).toLocaleDateString('es',{day:'numeric',month:'short'})}catch(e){return ''}};
 async function repView(){
- let list=[];try{list=(await api(REP_P+'reportes')).reportes}catch(e){}
- const fd=s=>{try{return new Date(s).toLocaleDateString('es',{day:'numeric',month:'short'})}catch(e){return ''}};
  app.innerHTML=`<h2>Comentarios y reportes</h2>
  <p class="muted">Cuéntanos un error, una idea, una queja o una pregunta. Lo recibe directamente el dueño y te responde aquí. Va con tu nombre y teléfono.</p>
  <div class="seg" id="rpc">${REP_CAT.map(c=>`<button type="button" data-c="${c}" class="${repCat===c?'on':''}">${c}</button>`).join('')}</div>
@@ -988,7 +996,7 @@ async function repView(){
  <p class="muted">Enviamos también la versión de tu app, tu dispositivo y la pantalla donde estabas. Puedes enviar hasta 5 al día.</p>
  <button class="pri" id="rps" type="button">Enviar</button>
  <h3>Mis reportes</h3>
- ${list.map(r=>`<div class="card"><b>${esc(r.categoria)}</b> <small>${fd(r.fecha)} · ${esc(REP_ST[r.estado]||r.estado)}</small><p style="margin:6px 0;white-space:pre-wrap">${esc(r.texto)}</p>${r.resp?`<div class="note"><b>Respuesta</b><span style="display:block;white-space:pre-wrap">${esc(r.resp)}</span></div>${r.valor?`<small>Tu valoración: ${r.valor==='up'?'👍':'👎'}</small>`:`<small>¿Te sirvió la respuesta?</small><div class="seg"><button type="button" data-v="up:${esc(r.id)}">👍 Sí</button><button type="button" data-v="down:${esc(r.id)}">👎 No</button></div>`}`:''}</div>`).join('')||'<div class="card">Todavía no has enviado ninguno.</div>'}
+ <div id="rpl">${repList?repItems(repList):'<div class="card muted">Cargando tus reportes…</div>'}</div>
  <a class="btn" href="#cuenta">Volver a mi cuenta</a>`;
  app.querySelectorAll('#rpc button').forEach(b=>b.onclick=()=>{repCat=b.dataset.c;app.querySelectorAll('#rpc button').forEach(x=>x.classList.toggle('on',x===b))});
  $('#rpt').oninput=e=>{repTxt=e.target.value};
@@ -1001,7 +1009,9 @@ async function repView(){
   $('#rps').disabled=true;
   try{await api(REP_P+'reporte',{categoria:repCat,texto:repTxt,captura:repShot,ver:APP_VER,dispositivo:repDevice(),pantalla:repLast||'#inicio'});repCat='';repTxt='';repShot='';say('¡Gracias! Lo recibimos y te responderemos aquí.');repView()}catch(er){$('#rps').disabled=false;say(er.message)}
  };
- app.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const [v,id]=b.dataset.v.split(':');try{await api(REP_P+'reporte/valorar',{id,valor:v});repView()}catch(er){say(er.message)}});
+ const bindV=()=>app.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const [v,id]=b.dataset.v.split(':');try{await api(REP_P+'reporte/valorar',{id,valor:v});repList=null;repView()}catch(er){say(er.message)}});
+ bindV();
+ try{const l=(await api(REP_P+'reportes')).reportes;repList=l;const box=$('#rpl');if(box&&$('#rpt')){box.innerHTML=repItems(l);bindV()}}catch(e){const box=$('#rpl');if(box&&!repList)box.innerHTML=repItems([])}
 }
 /* grupo de WhatsApp de quien te atiende + invitar amigos */
 const GRP=/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,40}$/;
@@ -1033,7 +1043,7 @@ function accountView(){
   <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option ${bdParse(data.cumple)&&bdParse(data.cumple).d===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
   <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}" ${bdParse(data.cumple)&&bdParse(data.cumple).m===i+1?'selected':''}>${m}</option>`).join('')}</select>
   <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año" value="${bdParse(data.cumple)&&bdParse(data.cumple).y||''}"></div>
-  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small>Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div>
+  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small style="display:block;margin-top:10px">Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div>
  <h3>Personalización</h3>
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
  <h3>Comunidad</h3>
@@ -1041,7 +1051,7 @@ function accountView(){
  <h3>Tienda</h3>
  ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  <a class="card go" href="#reporte"><div><span>Errores, ideas, quejas o preguntas</span><b>Enviar un comentario o reporte</b></div></a>
- ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}
+ ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}${call()}
  <div style="height:11px"></div>
  <button id="out">Salir de mi cuenta</button>
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
