@@ -16,6 +16,16 @@ public class Principal extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    final Thread.UncaughtExceptionHandler antes = Thread.getDefaultUncaughtExceptionHandler();
+    Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+      try { java.io.StringWriter w = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(w)); getSharedPreferences("avisos", 0).edit().putString("error", w.toString()).putBoolean("on", false).commit(); } catch (Throwable x) { }
+      if (antes != null) antes.uncaughtException(t, e);
+    });
+    String err = getSharedPreferences("avisos", 0).getString("error", "");
+    if (!err.isEmpty()) {
+      getSharedPreferences("avisos", 0).edit().remove("error").apply();
+      new android.app.AlertDialog.Builder(this).setTitle("Avisos: hubo un fallo").setMessage("Se apagaron los avisos. Mándale una captura de esto al programador:\n\n" + err.substring(0, Math.min(err.length(), 700))).setPositiveButton("Cerrar", null).show();
+    }
     web = new WebView(this); setContentView(web);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -51,7 +61,6 @@ public class Principal extends Activity {
         return true;
       }
     });
-    Revisa.asegurar(this);
     web.loadUrl(destino(getIntent()));
   }
   private String destino(Intent i) { String ir = i == null ? null : i.getStringExtra("ir"); return INICIO + (ir != null && ir.matches("#[a-z]+") ? ir : ""); }
@@ -75,7 +84,7 @@ public class Principal extends Activity {
     web.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:18px sans-serif;padding:24px'><h2>No hay internet</h2><p>Revisa la conexión.</p><button onclick='Nativo.recarga()' style='font-size:20px;width:100%;padding:18px'>Intentar otra vez</button>", "text/html", "utf-8", null);
   }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
-  @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); }
+  @Override protected void onResume() { super.onResume(); visible = true; Revisa.asegurar(this); web.onResume(); }
   @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 

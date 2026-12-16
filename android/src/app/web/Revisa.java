@@ -16,26 +16,45 @@ public class Revisa extends JobService {
 
   static boolean activo(Context c) { return c.getSharedPreferences("avisos", 0).getBoolean("on", false); }
   static void poner(Context c, boolean on) {
-    c.getSharedPreferences("avisos", 0).edit().putBoolean("on", on).apply();
-    JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-    if (on) programar(c); else js.cancel(TAREA);
+    try {
+      JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+      if (on) programar(c); else js.cancel(TAREA);
+      c.getSharedPreferences("avisos", 0).edit().putBoolean("on", on).apply();
+    } catch (Throwable x) { falla(c, x); }
+  }
+  /** Guarda el motivo del fallo para enseñárselo al abrir la app, en vez de cerrarla. */
+  static void falla(Context c, Throwable x) {
+    try {
+      java.io.StringWriter w = new java.io.StringWriter(); x.printStackTrace(new java.io.PrintWriter(w));
+      c.getSharedPreferences("avisos", 0).edit().putBoolean("on", false).putString("error", w.toString()).apply();
+    } catch (Throwable y) { }
   }
   /** Próxima revisión: entre 5 y 15 minutos, con internet; sobrevive a reinicios. */
   static void programar(Context c) {
+    try { programar0(c); } catch (Throwable x) { falla(c, x); }
+  }
+  private static void programar0(Context c) {
     JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
     js.schedule(new JobInfo.Builder(TAREA, new ComponentName(c, Revisa.class))
       .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(5 * 60000L).setOverrideDeadline(15 * 60000L).setPersisted(true).build());
   }
   static void asegurar(Context c) {
-    if (!activo(c)) return;
-    JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-    if (js.getPendingJob(TAREA) == null) programar(c);
+    try {
+      if (!activo(c)) return;
+      JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+      if (js.getPendingJob(TAREA) == null) programar(c);
+    } catch (Throwable x) { falla(c, x); }
   }
 
   @Override public boolean onStartJob(JobParameters p) {
     if (!activo(this)) return false;
     if (Principal.visible) { programar(this); return false; }
     pj = p;
+    h.post(() -> { try { abrir(); } catch (Throwable x) { falla(this, x); fin(); } });
+    h.postDelayed(limite, 45000);
+    return true;
+  }
+  private void abrir() {
     web = new WebView(getApplicationContext());
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
@@ -46,10 +65,8 @@ public class Revisa extends JobService {
       @Override public void onReceivedError(WebView w, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) h.post(() -> fin()); }
     });
     web.loadUrl(Principal.INICIO + "?bg=1");
-    h.postDelayed(limite, 45000);
-    return true;
   }
-  @Override public boolean onStopJob(JobParameters p) { cerrar(); programar(this); return false; }
+  @Override public boolean onStopJob(JobParameters p) { pj = null; try { cerrar(); } catch (Throwable x) { } return false; }
 
   private void cerrar() {
     h.removeCallbacks(limite);
@@ -58,8 +75,9 @@ public class Revisa extends JobService {
   private void fin() {
     if (pj == null) return;
     JobParameters p = pj; pj = null;
-    cerrar(); programar(this);
+    try { cerrar(); } catch (Throwable x) { }
     jobFinished(p, false);
+    programar(this);
   }
 
   final class Puente {
