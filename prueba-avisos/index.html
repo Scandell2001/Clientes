@@ -16,7 +16,11 @@ say('Notificaciones: '+('Notification' in window?'disponible':'NO disponible'),'
 say('Push: '+('PushManager' in window?'disponible':'NO disponible'),'PushManager' in window);
 say('Permiso actual: '+(window.Notification?Notification.permission:'—'));
 const reg=()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready);
-b1.onclick=async()=>{try{const p=await Notification.requestPermission();say('Permiso: '+p,p==='granted')}catch(e){say('Error permiso: '+e.message,false)}};
+say('Navegador: '+navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,110));
+say('Página segura (https): '+(isSecureContext?'sí':'NO'),isSecureContext);
+say('Dentro de un marco (iframe): '+(top!==self?'SÍ':'no'),top===self);
+if(navigator.permissions)navigator.permissions.query({name:'notifications'}).then(q=>{say('Estado del permiso según Chrome: '+q.state);q.onchange=()=>say('El permiso cambió a: '+q.state)}).catch(e=>say('No pude leer el estado: '+e.message));
+b1.onclick=async()=>{const t0=performance.now();try{const p=await Notification.requestPermission();const ms=Math.round(performance.now()-t0);say('Permiso: '+p+' (respondió en '+ms+' ms'+(p==='denied'&&ms<150?' → rechazado solo, sin preguntarte':'')+')',p==='granted')}catch(e){say('Error permiso: '+e.message,false)}};
 b2.onclick=async()=>{try{const g=await reg();await g.showNotification('Scandell\'s Store',{body:'Así se verá un aviso en tu teléfono 🔔',icon:'icon-192.png',tag:'prueba'});say('Aviso local enviado: ¿lo ves en la barra de avisos?',true)}catch(e){say('Error aviso: '+e.message,false)}};
 b3.onclick=async()=>{try{const g=await reg();const s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(KEY)});say('Suscripción creada ✔ (servidor: '+new URL(s.endpoint).host+')',true);sub.textContent=JSON.stringify(s)}catch(e){say('Error suscripción: '+e.message,false)}};
 </script></body></html>
