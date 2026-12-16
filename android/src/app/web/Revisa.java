@@ -102,17 +102,44 @@ public class Revisa extends JobService {
   final class Puente {
     @JavascriptInterface public int version() { return 2; }
     @JavascriptInterface public void recarga() { }
-    @JavascriptInterface public void aviso(String titulo, String texto) { avisos++; mostrar(Revisa.this, titulo, texto); }
+    @JavascriptInterface public void aviso(String titulo, String texto) { avisos++; mostrar(Revisa.this, "", (titulo == null ? "" : titulo) + (texto != null && !texto.isEmpty() ? "\n" + texto : "")); }
     @JavascriptInterface public void listo() { h.post(() -> fin()); }
+  }
+
+  /** Logo de la tienda que te atiende (lo manda la app web); si no hay, el icono de la app. */
+  static android.graphics.Bitmap grande(Context c) {
+    try {
+      String u = c.getSharedPreferences("avisos", 0).getString("marca_icono", "");
+      if (u.startsWith("https://")) {
+        java.io.File f = new java.io.File(c.getCacheDir(), "m" + Integer.toHexString(u.hashCode()) + ".png");
+        if (!f.exists()) {
+          java.net.HttpURLConnection k = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+          k.setConnectTimeout(5000); k.setReadTimeout(5000);
+          if (k.getResponseCode() == 200) {
+            java.io.InputStream in = k.getInputStream(); java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+            byte[] b = new byte[8192]; int n, t = 0;
+            while ((n = in.read(b)) > 0 && t < 400000) { o.write(b, 0, n); t += n; }
+            o.close(); in.close();
+          }
+        }
+        if (f.exists()) { android.graphics.Bitmap m = android.graphics.BitmapFactory.decodeFile(f.getPath()); if (m != null) return m; f.delete(); }
+      }
+    } catch (Throwable x) { }
+    try { return android.graphics.BitmapFactory.decodeResource(c.getResources(), R.mipmap.icono); } catch (Throwable x) { return null; }
   }
 
   static void mostrar(Context c, String titulo, String texto) {
     NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Avisos de la tienda", NotificationManager.IMPORTANCE_DEFAULT));
     PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("ir", "#novedades"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    android.content.SharedPreferences sp = c.getSharedPreferences("avisos", 0);
+    String nombre = sp.getString("marca_nombre", "");
     Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
-    b.setSmallIcon(R.drawable.campana).setContentTitle(titulo == null || titulo.isEmpty() ? "Scandell's Store" : titulo)
+    b.setSmallIcon(R.drawable.campana).setContentTitle(titulo == null || titulo.isEmpty() ? (nombre.isEmpty() ? "Scandell's Store" : nombre) : titulo)
       .setContentIntent(pi).setAutoCancel(true);
+    android.graphics.Bitmap g = grande(c); if (g != null) b.setLargeIcon(g);
+    String col = sp.getString("marca_color", "");
+    if (col.matches("#[0-9a-fA-F]{6}")) { try { b.setColor(android.graphics.Color.parseColor(col)); } catch (Throwable x) { } }
     if (texto != null && !texto.isEmpty()) b.setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto));
     nm.notify((int) (System.nanoTime() & 0x7fffffff), b.build());
   }

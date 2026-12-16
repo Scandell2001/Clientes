@@ -101,9 +101,14 @@ public class Principal extends Activity {
       if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
       else Revisa.poner(Principal.this, true);
     }); }
+    /** La app web dice cómo se llama la tienda que te atiende, su color y su logo (para los avisos). */
+    @JavascriptInterface public void marca(String nombre, String color, String icono) {
+      if (nombre == null || icono == null || color == null) return;
+      getSharedPreferences("avisos", 0).edit().putString("marca_nombre", nombre.substring(0, Math.min(nombre.length(), 60))).putString("marca_color", color.matches("#[0-9a-fA-F]{6}") ? color : "").putString("marca_icono", icono.startsWith("https://") && icono.length() < 400 ? icono : "").apply();
+    }
     @JavascriptInterface public String ultima() { return Revisa.resumen(Principal.this); }
     /** Muestra una notificación de prueba ahora mismo. */
-    @JavascriptInterface public void probar() { Revisa.mostrar(Principal.this, "Prueba de aviso", "Si ves esto, las notificaciones del teléfono funcionan ✔"); }
+    @JavascriptInterface public void probar() { Revisa.mostrar(Principal.this, "", "Prueba de aviso: si ves esto, las notificaciones funcionan ✔"); }
     /** Hace una revisión sin esperar. */
     @JavascriptInterface public void revisarYa() { Revisa.ahora(Principal.this); }
     @JavascriptInterface public void apagar() { Revisa.poner(Principal.this, false); }
