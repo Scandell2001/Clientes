@@ -272,6 +272,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.3',t:'Cuando la tienda te pida una aclaración sobre una factura, la verás dentro de ese pedido y podrás responder ahí mismo, sin salir de la app.',to:'pedidos'},
  {v:'2026-12-16.2',t:'Al añadir una especificación ahora hay un botón verde con un «+», y puedes editarla o quitarla cuando quieras. Además, la app se desliza con más fluidez al hacer scroll rápido.',to:'nuevo'},
  {v:'2026-12-16.1',t:'Botones nuevos, con aspecto de cristal y el color de tu tema, iguales en toda la app. Además, en la app de Android puedes activar los avisos del teléfono desde Mi cuenta.',to:'cuenta'},
  {v:'2026-12-15.97',t:'Ahora ves dónde va cada artículo de tu pedido (comprado, en camino a la agencia, en la agencia, en camino a Cuba…) con su número de rastreo, y te llega un aviso en Novedades cuando cambia.',to:'pedidos'},
@@ -450,7 +451,7 @@ function syncBrand(){
  sucId=sid;brand=null;write('cliente-suc',sid||null);write('cliente-marca',null);
  if(sid)loadBrand();else{brandApply()}
 }
-function forget(){token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);write('cliente-prefs',null);write('cliente-estilo',null);location.hash=''}
+function forget(){token=null;data=null;news=[];write('cliente-lock',null);write('cliente-activo',null);write('cliente-fallos',null);write('cliente-ficha',null);write('cliente-datos',null);write('cliente-novedades',null);write('cliente-prefs',null);write('cliente-aclar',null);write('cliente-estilo',null);location.hash=''}
 async function refresh(loud){
  if(BG||!token||busy||locked)return;
  busy=true;
@@ -536,7 +537,7 @@ function changes(a,b){
  const og=new Set((a.datos.regalos||[]).map(g=>g.fecha+g.titulo));
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
  const oi=new Set((a.datos.mensajes||[]).map(m=>m.id));
- for(const m of b.datos.mensajes||[])if(!oi.has(m.id))out.push({t:'💬 Mensaje de '+((b.sucursal&&b.sucursal.nombre)||(b.tienda&&b.tienda.nombre)||'la tienda'),m:m.t,to:'pedidos'});
+ for(const m of b.datos.mensajes||[])if(!oi.has(m.id))out.push(m.n?{t:'💬 '+((b.sucursal&&b.sucursal.nombre)||(b.tienda&&b.tienda.nombre)||'La tienda')+' te pide una aclaración sobre tu factura '+m.n,m:m.t,k:String(m.n)}:{t:'💬 Mensaje de '+((b.sucursal&&b.sucursal.nombre)||(b.tienda&&b.tienda.nombre)||'la tienda'),m:m.t,to:'pedidos'});
  for(const q of b.datos.pedidos){const o=old.get(key(q));for(const [k,f] of [['factura',q.factura],['envio',q.envio]]){const g=o&&o[k];if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado==='confirmado')out.push({t:`La tienda confirmó tu pago de la factura ${f.numero} ✅`,k:key(q)})
   if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado!=='confirmado'&&f.pagoAviso.estado!=='pendiente')out.push({t:`La tienda respondió a tu aviso de pago de la factura ${f.numero}: revísalo`,k:key(q)});
   /* cambios que hace la tienda en una factura ya existente (artículos, total, abonos, vencimiento) */
@@ -1315,6 +1316,25 @@ function promesas(){
 }
 function pgRate(f){const m=/=\s*([\d.,]+)\s*CUP/.exec(f.tasa||'');if(m)return parseN(m[1]);const ct=data.sucursal||{},t=data.tienda||{};return parseN(ct.tasa||t.tasa)}
 function pgPct(f){const o=(f.opcionesPago||[]).find(x=>/^Transferencia/.test(x.metodo)&&x.cargoPct);return o?parseN(o.cargoPct):Number(data.tienda&&data.tienda.transferPct)||0}
+/* aclaraciones que la tienda pide sobre una factura: se contestan aquí mismo */
+function clarBox(p){
+ const nums=[p.factura&&p.factura.numero,p.envio&&p.envio.numero].filter(Boolean).map(String);
+ const ms=((data.datos&&data.datos.mensajes)||[]).filter(m=>m&&m.n&&nums.includes(String(m.n))).slice(-2).reverse();
+ if(!ms.length)return '';
+ const sent=read('cliente-aclar')||{};
+ return ms.map(m=>`<div class="card" style="border:2px solid var(--gold)"><b>💬 La tienda te pide una aclaración</b><small>Factura ${esc(m.n)}${m.f?' · '+esc(fdate(String(m.f).slice(0,10))):''}</small><p style="white-space:pre-wrap;margin:8px 0">${esc(m.t)}</p>
+ ${sent[m.id]?`<div class="note"><b>Tu respuesta:</b> ${esc(sent[m.id])}</div>`:`<label for="ac${esc(m.id)}">Tu respuesta</label><textarea id="ac${esc(m.id)}" rows="3" maxlength="400" placeholder="Escribe aquí lo que quieres aclarar"></textarea><button class="pri" data-acs="${esc(m.id)}:${esc(m.n)}">Responder en la app</button>`}
+ ${wa(`Hola, te respondo sobre la factura ${m.n}: `)}<small>Si hay que cambiar algo de tu pago, usa «Resumen de mi pago» más abajo.</small></div>`).join('');
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-acs]');if(!b)return;
+ const [id,numero]=b.dataset.acs.split(':'),t=document.getElementById('ac'+id);
+ const texto=t?t.value.trim():'';
+ if(texto.length<2)return say('Escribe tu respuesta.');
+ b.disabled=true;
+ try{await api('/api/aclaracion/responder',{numero,msg:id,texto});const s=read('cliente-aclar')||{};s[id]=texto;write('cliente-aclar',s);say('Enviado. La tienda ya lo recibió.');show()}
+ catch(er){b.disabled=false;say(er.message)}
+});
 function payBox(p,n){
  if(p.cancelado)return '';
  return [p.factura,p.envio].filter(f=>f&&['Pendiente','Parcial','Vencida'].includes(f.estado)&&(!f.revision||respOk(f)&&f.respuesta.estado==='aceptada')).map(f=>{
@@ -1422,7 +1442,7 @@ function order(n){
  ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
  ${compBox(p,n)}
  ${reviewBox(p,n)}
- ${payBox(p,n)}
+ ${clarBox(p)}${payBox(p,n)}
  ${p.factura?invoice('Factura de Pedido',p.factura):''}
  ${p.envio?invoice('Factura de Envío',p.envio):''}
  ${removeBox(p)}
