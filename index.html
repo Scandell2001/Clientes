@@ -240,6 +240,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-15.96',t:'Ahora la app mira sola, cada poco, si la tienda cambió algo en tus facturas y te lo avisa en Novedades (artículos, total, abonos, vencimiento). Además suena un tonito suave con cada aviso nuevo y al enviar algo; lo puedes apagar en Personalizar.',to:'novedades'},
  {v:'2026-12-15.95',t:'Al avisar tu pago puedes elegir el día y la hora en que pagarás lo que falta. La app te lo recuerda en Inicio con lo que te queda por pagar, y puedes cambiar la fecha desde el pedido.',to:'pedidos'},
  {v:'2026-12-15.9',t:'Si la tienda elimina la factura de un pedido, su solicitud en "Mis solicitudes" se borra sola a las 24 horas y te avisamos con la hora. Si quieres conservarla, toca "Archivar". Además, al añadir una especificación a un artículo (talla, color…) hay un botón ✅ para confirmarla.',to:'solicitudes'},
  {v:'2026-12-15.8',t:'Solo puedes quitar de tu app los pedidos ya terminados o cancelados. Si el artículo ya llegó a Cuba y solo falta pagar el envío, puedes limpiar el pedido y queda la factura de envío. Entra a un pedido para ver el botón.',to:'pedidos'},
@@ -284,6 +285,7 @@ async function api(path,body,method){
   if(!NET.on)netSet(true);
   const d=await r.json();
   if(!r.ok||!d.ok){const e=new Error(d.error||'No se pudo completar.');e.status=r.status;throw e}
+  if(body&&/^\/api\/(pago\/avisar|factura\/responder|solicitar|reporte)/.test(path))setTimeout(()=>snd('ok'),0);
   return d;
  }catch(e){
   if(!e.status){e.message='Sin conexión con la tienda. Revisa tu internet.';if(NET.on)netSet(false)}
@@ -409,7 +411,7 @@ async function refresh(loud){
  try{
   const d=tidy(await api('/api/mis-datos'));
   const same=data&&JSON.stringify(data)===JSON.stringify(d);
-  if(data&&!same){const ch=changes(data,d);if(ch.length){const now=new Date().toISOString();news=[...ch.map(c=>({...c,id:nid(),d:now,r:false})),...news].slice(0,60);write('cliente-novedades',news)}}
+  if(data&&!same){const ch=changes(data,d);if(ch.length){const now=new Date().toISOString();news=[...ch.map(c=>({...c,id:nid(),d:now,r:false})),...news].slice(0,60);write('cliente-novedades',news);snd('aviso')}}
   data=d;offline=false;write('cliente-datos',d);syncPrefs(d.prefs);
   if(!same||loud)show();
   if(loud)say('Todo al día.');
@@ -471,7 +473,16 @@ function changes(a,b){
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
  const oi=new Set((a.datos.mensajes||[]).map(m=>m.id));
  for(const m of b.datos.mensajes||[])if(!oi.has(m.id))out.push({t:'💬 Mensaje de '+((b.sucursal&&b.sucursal.nombre)||(b.tienda&&b.tienda.nombre)||'la tienda'),m:m.t,to:'pedidos'});
- for(const q of b.datos.pedidos){const o=old.get(key(q));for(const [k,f] of [['factura',q.factura],['envio',q.envio]]){const g=o&&o[k];if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado==='confirmado')out.push({t:`La tienda confirmó tu pago de la factura ${f.numero} ✅`,k:key(q)})}}
+ for(const q of b.datos.pedidos){const o=old.get(key(q));for(const [k,f] of [['factura',q.factura],['envio',q.envio]]){const g=o&&o[k];if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado==='confirmado')out.push({t:`La tienda confirmó tu pago de la factura ${f.numero} ✅`,k:key(q)})
+  if(f&&f.pagoAviso&&g&&(g.pagoAviso||{}).estado==='pendiente'&&f.pagoAviso.estado!=='confirmado'&&f.pagoAviso.estado!=='pendiente')out.push({t:`La tienda respondió a tu aviso de pago de la factura ${f.numero}: revísalo`,k:key(q)});
+  /* cambios que hace la tienda en una factura ya existente (artículos, total, abonos, vencimiento) */
+  if(f&&g&&!(f.revision&&(!g.revision||(g.respuesta&&g.respuesta.vigente&&f.respuesta&&!f.respuesta.vigente)))){
+   const nm=f.numero;
+   if(g.total!==f.total)out.push({t:`Factura ${nm}: el total ahora es ${f.total}`,k:key(q)});
+   else if(JSON.stringify(g.lineas||[])!==JSON.stringify(f.lineas||[]))out.push({t:`Factura ${nm}: la tienda actualizó los artículos`,k:key(q)});
+   if(g.resta!==f.resta&&g.estado===f.estado&&f.estado!=='Pagada')out.push({t:`Factura ${nm}: ahora te quedan ${f.resta} por pagar`,k:key(q)});
+   if(f.vence&&g.vence!==f.vence)out.push({t:`Factura ${nm}: vence el ${fdate(f.vence)}`,k:key(q)});
+  }}}
  const fa=(a.datos.fondo||{}).texto,fb=(b.datos.fondo||{}).texto;
  if(b.datos.fondo&&fa!==fb)out.push({t:`Tu fondo ahora es ${fb}`,to:'fondo'});
  return out;
@@ -587,7 +598,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.1 (beta)';
+const APP_VER='0.10.2 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -603,7 +614,22 @@ const bdText=v=>{const p=bdParse(v);return p?p.d+' de '+BD_MES[p.m-1]+(p.y?' de 
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
 const TAMS=[['Pequeña',.92],['Normal',1],['Grande',1.12],['Enorme',1.25]];
 const FUENTES=[['Estándar',''],['Elegante','f-ele'],['Redonda','f-red']];
-const PREF0={tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,pa:[],pe:[],pq:[],pp:{},ts:0};
+const SNDON=()=>estilo().snd!==0;
+/* sonidos suaves hechos con el propio navegador (sin archivos); se pueden apagar en los ajustes */
+const SND={ctx:null};
+function snd(kind){
+ try{
+  if(!SNDON()||document.hidden)return;
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  SND.ctx=SND.ctx||new C();const c=SND.ctx;if(c.state==='suspended')c.resume();
+  const seq={aviso:[[784,0,.1],[1047,.11,.16]],ok:[[587,0,.07],[784,.08,.07],[1175,.16,.14]],alerta:[[392,0,.14],[330,.16,.2]]}[kind]||[];
+  const t0=c.currentTime+.01;
+  for(const [f,d,l] of seq){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.16,t0+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t0+d+l);o.connect(g);g.connect(c.destination);o.start(t0+d);o.stop(t0+d+l+.02)}
+ }catch(e){}
+}
+/* el navegador solo deja sonar después del primer toque */
+addEventListener('pointerdown',()=>{try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;SND.ctx=SND.ctx||new C();if(SND.ctx.state==='suspended')SND.ctx.resume()}catch(e){}},{passive:true});
+const PREF0={snd:1,tema:'claro',c:'',t:1,f:'',b:false,i:false,fondo:'suave',apodo:'',emoji:'',foto:'',inicio:'',ocultos:[],moneda:'USD',arch:0,elim:0,pa:[],pe:[],pq:[],pp:{},ts:0};
 const estilo=()=>{const o=read('cliente-prefs')||(read('cliente-estilo')?{...read('cliente-estilo'),ts:1}:{});return Object.assign({},PREF0,o)};
 let pushT;
 function savePrefs(ch){
@@ -1055,6 +1081,7 @@ function styleView(){
  <p class="muted">Elige qué ves en tu Inicio. Puedes volver a activarlos aquí cuando quieras.</p>
  ${PANELES.map(([k,n])=>`<label class="card tg"><span style="color:var(--ink);font-size:15px">${n}</span><input type="checkbox" data-p="${k}" ${e.ocultos.includes(k)?'':'checked'}></label>`).join('')}
  <h3>Novedades</h3>
+ <label class="card tg"><span style="color:var(--ink);font-size:15px">Sonido en los avisos</span><input type="checkbox" id="sndck" ${e.snd!==0?'checked':''}></label>
  <label>Eliminar las archivadas después de</label>${seg('data-el',ELIM.map(([n,v])=>[n,v]),e.elim)}
  <p class="muted">Las novedades que no has leído nunca se mueven solas.</p>
  <h3>Moneda principal</h3>${seg('data-mo',[['USD','USD'],['CUP','CUP']],e.moneda)}
@@ -1080,6 +1107,7 @@ function styleView(){
  $('#fp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const d=await fotoPerfil(f);if(!d||d.length>16000)return say('No se pudo usar esa foto. Prueba con otra.');save({foto:d})};
  if($('#fx'))$('#fx').onclick=()=>save({foto:''});
  on('[data-in]',b=>save({inicio:b.dataset.in}));
+ $('#sndck').onchange=ev=>{savePrefs({snd:ev.target.checked?1:0});if(ev.target.checked)snd('aviso')};
  app.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{const set=new Set(estilo().ocultos);c.checked?set.delete(c.dataset.p):set.add(c.dataset.p);savePrefs({ocultos:[...set]})});
  on('[data-ar]',b=>save({arch:+b.dataset.ar}));
  on('[data-el]',b=>save({elim:+b.dataset.el}));
@@ -1519,6 +1547,8 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('pagehide',stamp);
 setInterval(()=>{if(!document.hidden)stamp()},5000);
+/* con la app abierta, mira cada 45 s si la tienda cambió algo (y no interrumpe si estás escribiendo) */
+setInterval(()=>{if(document.hidden||locked||!token||busy||!NET.on)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;refresh()},45000);
 /* sesiones anteriores a esta versión no tienen PIN guardado en el teléfono */
 if(token&&canLock&&lockSecs()&&!read('cliente-lock')){forget()}
 if(needLock())lockUp();
