@@ -326,7 +326,7 @@ async function api(path,body,method){
   const r=await fetch(base+path,{method:method||(body?'POST':'GET'),signal:c.signal,cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{},body:body?JSON.stringify(body):undefined});
   if(!NET.on)netSet(true);
   const d=await r.json();
-  if(!r.ok||!d.ok){const e=new Error(d.error||'No se pudo completar.');e.status=r.status;throw e}
+  if(!r.ok||!d.ok){const e=new Error(d.error||'No se pudo completar.');e.status=r.status;e.data=d;throw e}
   if(body&&/^\/api\/(pago\/avisar|factura\/responder|solicitar|reporte)/.test(path))setTimeout(()=>snd('ok'),0);
   return d;
  }catch(e){
@@ -813,7 +813,7 @@ async function regView(step){
    ${n?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a><small>Así confirmamos que el número es tuyo y vamos más rápido.</small>`:''}
    <button id="rb">Ir a entrar</button>`;
    $('#rb').onclick=login;
-  }catch(err){say(err.message);$('#rs').disabled=false}
+  }catch(err){if(err.data&&err.data.bloqueado){return regBloqueado(err.data,R.telefono)}say(err.message);$('#rs').disabled=false}
  };
 }
 const respOk=f=>!!(f&&f.respuesta&&f.respuesta.vigente);
@@ -822,6 +822,30 @@ const revF=p=>{const a=p.factura,b=p.envio,pend=f=>f&&f.revision&&!respOk(f);ret
 const needsRev=p=>!p.cancelado&&[p.factura,p.envio].some(f=>f&&f.revision&&!respOk(f));
 function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" href="#pedido-${n}"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}</small>${needsRev(p)?'<small><b>⏳ Revisa tu factura</b></small>':''}${p.factura&&!p.cancelado?`<span class="prog" aria-hidden="true"><i style="width:${Math.round(Math.min(7,Math.max(0,p.paso||0))/7*100)}%"></i></span>`:''}</div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a>`}
 /* provincia y quién atiende en ella */
+/* ---------- cuenta en pausa (lista negra): aviso amable, motivo y forma de apelar ---------- */
+let BLKTEL='',BLKB=null;
+const fechaCorta=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})};
+function blkHTML(b,tel,reg){
+ BLKTEL=tel;BLKB=b;const ap=b.apel;
+ return `<div class="card" id="blk" style="border:1.5px solid #c9a24a"><b>${reg?'🚫 Por ahora no podemos crear tu cuenta':'🚫 Tu cuenta está en pausa'}</b>
+ <small style="display:block;margin:8px 0">${reg?'':'Por ahora no podemos tomar nuevos pedidos. '}Motivo: ${esc(b.motivo)}.${b.hasta?` La pausa termina el ${esc(fechaCorta(b.hasta))}.`:''}</small>
+ ${b.mensaje?`<small style="display:block;margin-bottom:8px">${esc(b.mensaje)}</small>`:''}
+ ${reg?'':'<small style="display:block;margin-bottom:8px">Lo que tengas por pagar lo sigues viendo y puedes pagarlo con normalidad.</small>'}
+ ${ap==='pendiente'?'<div class="note">Recibimos tu mensaje. La tienda lo revisará y te responderá aquí.</div>':`${ap==='rechazada'?`<div class="note">Revisamos tu mensaje. ${esc(b.apelResp||'Por ahora la decisión sigue igual.')}</div>`:''}
+ <label for="blkTx">¿Crees que es un error? Cuéntanos</label><textarea id="blkTx" rows="3" maxlength="600" placeholder="Explícanos con tus palabras"></textarea><button class="gold" id="blkSend">Pedir que lo revisen</button>`}</div>`;
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('#blkSend');if(!b)return;
+ const tx=(($('#blkTx')||{}).value||'').trim();
+ if(tx.length<10)return say('Cuéntanos un poco más (mínimo 10 letras).');
+ b.disabled=true;
+ try{await api('/api/apelar',{telefono:BLKTEL,texto:tx});say('Listo, lo revisaremos.');if(BLKB)BLKB.apel='pendiente';const c=$('#blk');if(c)c.outerHTML=blkHTML(BLKB,BLKTEL,!(data&&data.bloqueo))}
+ catch(err){say(err.message);b.disabled=false}
+});
+function regBloqueado(d,tel){
+ app.innerHTML=`<h2>Registro</h2>${blkHTML({motivo:d.motivo||'Otro motivo',mensaje:d.mensaje||'',apel:''},tel,true)}<button id="rb">Volver</button>`;
+ $('#rb').onclick=login;
+}
 function placeHead(){
  const b=data.sucursal,t=data.tienda||{},prov=data.provincia||((t.prov&&t.prov.propias&&t.prov.propias[0])||'Holguín');
  const name=b?b.nombre:(t.nombre||"Scandell's Store"),tel=b?b.telefono:t.telefono;
@@ -856,7 +880,7 @@ function home(){
  ${d.vip&&!hd('vip')?`<a class="card go vipcard" href="#vip"><div><span>Cliente VIP</span><b>Ahorraste ${esc(d.vip.ahorro)}</b><small>Toca para ver tu panel VIP</small></div></a>`:''}
  ${(d.regalos||[]).length&&!hd('regalos')?`<a class="card go" href="#regalos"><div><span>Tus regalos</span><b>${d.regalos.length} regalo${d.regalos.length>1?'s':''}</b></div></a>`:''}
  ${data.pinPropio?'':'<div class="note">Estás usando el PIN que te dio la tienda.<a class="btn" href="#pin">Poner mi propio PIN</a></div>'}
- <a class="btn gold" href="#nuevo" style="margin-top:12px">Hacer un pedido</a>
+ ${data.bloqueo?blkHTML(data.bloqueo,data.telefono):'<a class="btn gold" href="#nuevo" style="margin-top:12px">Hacer un pedido</a>'}
  <div class="qa"><a href="#pedidos"><b>${d.pedidos.length}</b>Mis pedidos</a><a href="#pagar"><b>Pagar</b>Formas de pago</a></div>
  ${hd('pedidos')?'':`<h3>Pedidos en curso</h3>
  ${live.slice(0,3).map(([p,n])=>orderRow(p,n)).join('')||emptyBox('📦','No tienes pedidos en curso.','Cuando hagas un pedido, aquí verás cómo avanza.',0,'')}
@@ -1009,6 +1033,7 @@ function stepSummary(){
  <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
 }
 function newForm(){
+ if(data.bloqueo){app.innerHTML='<h2>Hacer un pedido</h2>'+blkHTML(data.bloqueo,data.telefono);return}
  const arts=form.arts;
  arts.forEach(a=>{if(!a.spq&&specText(a))a.spq='si'});
  if(form.prov&&!provList().includes(form.prov))form.prov='';
@@ -1128,7 +1153,7 @@ function solView(){
   <button data-a="${esc(x.id)}" data-v="${x.archivada?'sacar':'archivar'}">${x.archivada?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Sacar del archivo</span>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archivar</span>'}</button></div></div>`;
  };
  app.innerHTML=`<h2>Mis solicitudes</h2>
- <a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>
+ ${data.bloqueo?'':'<a class="btn gold" href="#nuevo" style="margin-bottom:12px">Hacer un pedido</a>'}
  ${nArch||solVerArch?`<div class="row" style="gap:8px;margin-bottom:10px"><button class="ghost" id="solv" style="flex:1">${solVerArch?'Ver las activas':'Ver archivadas ('+nArch+')'}</button></div>`:''}
  ${list.map(card).join('')||(solVerArch?emptyBox('🗂️','No tienes solicitudes archivadas.','',0,''):emptyBox('📝','Aún no has enviado solicitudes.','Cuéntanos qué quieres y te respondemos aquí.',0,''))}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
@@ -1211,7 +1236,7 @@ function ordersView(){
   return `<div class="nw" data-k="${esc(x.k)}"><div class="nbg"><span></span></div><div class="nc card"><a class="nt item" href="#pedido-${x.n}" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(f.numero)}</b><small>${fdate(f.fecha)}</small><small>${p.factura?esc(stepName(p)):'Envío'}${w>0?` · ${w} día${w===1?'':'s'} esperando`:''}</small></div><div class="r"><b>${esc(f.total)}</b><br>${chip(state(f))}</div></a></div></div>`};
  const entreg=all.filter(x=>!pa.has(x.k)&&x.p.factura&&!x.p.cancelado&&x.p.paso>=7&&pedDebe(x.p)<=0).length;
  const filtrando=PF.est!=='todos'||PF.min!==''||PF.max!==''||PF.q!=='';
- app.innerHTML=`${placeHead()}<a class="btn gold" href="#nuevo" style="margin-bottom:11px">Hacer un pedido</a>${(data.solicitudes||[]).length?'<a class="card go" href="#solicitudes"><div><span>Mis solicitudes</span><b>Ver el estado de mis solicitudes</b></div></a>':''}
+ app.innerHTML=`${placeHead()}${data.bloqueo?'':'<a class="btn gold" href="#nuevo" style="margin-bottom:11px">Hacer un pedido</a>'}${(data.solicitudes||[]).length?'<a class="card go" href="#solicitudes"><div><span>Mis solicitudes</span><b>Ver el estado de mis solicitudes</b></div></a>':''}
  <div class="seg"><button data-pt="act" class="${arch?'':'on'}">Pedidos</button><button data-pt="arch" class="${arch?'on':''}">Archivados${nArch?` (${nArch})`:''}</button></div>
  ${all.length>2?`<details class="card" id="flt" ${filtrando?'open':''}><summary><b>Ordenar y filtrar</b>${filtrando?' · activo':''}</summary>
  <label for="po">Ordenar por</label><select id="po">${ORDENES.map(([t,v])=>`<option value="${v}" ${PF.ord===v?'selected':''}>${t}</option>`).join('')}</select>
