@@ -109,7 +109,7 @@ a.card.vipcard span,a.card.vipcard small{color:#4a3a0c}
 .nbg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;background:var(--g2);color:#1c1605}
 .nbg.del{background:#a32d22;color:#fff}.nbg.r{justify-content:flex-end}
 .nc{position:relative;margin:0!important;background:var(--paper);display:flex;flex-direction:column;align-items:stretch;gap:10px;touch-action:pan-y}
-.row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.bdrow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin:8px 0}.bdrow select,.bdrow input{margin:0;min-width:0}.bday{border:2px solid var(--gold);text-align:center}
+.row.cg{padding:0 0 0 12px;color:var(--muted,#6b6672)}.phrow{display:grid;grid-template-columns:78px 1fr;gap:8px;margin:8px 0}.phrow input{margin:0;min-width:0}.bdrow{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:8px;margin:8px 0}.bdrow select,.bdrow input{margin:0;min-width:0}.bday{border:2px solid var(--gold);text-align:center}
 .cmpo{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.cmpo input{margin:4px 0 0;width:auto}.cmpo span{flex:1}.cmpo small{display:block}
 .stepper{display:flex;gap:6px;list-style:none;margin:6px 0 14px;padding:0}.stepper li{flex:1;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.05)}.stepper li span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(0,0,0,.12);color:var(--ink)}.stepper li.on{background:var(--gold-soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--gold)}.stepper li.on span{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--on)}.stepper li.done span{background:var(--g3);color:#fff}
 .lgmod{position:fixed;inset:0;z-index:80;background:rgba(10,9,12,.88);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.lgbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;color:#fff}.lgbar button{width:auto;margin:0;min-height:44px}.lgbody{flex:1;overflow:auto;display:grid;place-items:center;padding:12px;touch-action:pan-x pan-y pinch-zoom}.lgbody img{width:min(82vw,420px);height:auto;border-radius:18px;background:#fff;cursor:zoom-in;transition:width .2s}.lgbody img.big{width:min(240vw,1100px);cursor:zoom-out}#logo{cursor:zoom-in}
@@ -604,23 +604,26 @@ async function enterWith(tel,pin){
   offline=false;location.hash='';try{localStorage.setItem('cliente-nuevo','1');localStorage.removeItem('cliente-reg-pend')}catch(e){}$('#msg').hidden=true;show();
  }catch(e){app.innerHTML=`<h2>¡Cuenta creada!</h2><p>Ya puedes entrar con tu teléfono y tu PIN.</p><small>${esc(e&&e.message||'')}</small><button class="pri" id="rb">Ir a entrar</button>`;$('#rb').onclick=login}
 }
+let LG={};
 function login(){
  app.innerHTML=`<h2>Mis pedidos</h2>
  <p>Entra con tu número de teléfono y el PIN que te dio la tienda.</p>
- <form id="f"><label for="tel">Teléfono</label><input id="tel" type="tel" maxlength="20" autocomplete="tel" required>
+ <form id="f">${phoneBox('l',LG,'Teléfono')}
  <label for="pin">PIN (6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
  <button class="pri" id="go">Entrar</button></form>
  <p class="muted center">Si olvidaste tu PIN, pide uno nuevo a la tienda.</p>
  ${(()=>{try{return localStorage.getItem('cliente-reg-pend')?'<p class="note">Tu solicitud está en revisión. Cuando te aprueben, entra aquí con tu teléfono y el PIN que elegiste.</p>':''}catch(e){return ''}})()}
  <button type="button" id="rgo">Aún no tengo cuenta: registrarme</button>`;
  $('#rgo').onclick=()=>regView(0);
+ const readL=()=>{app.querySelectorAll('[data-l]').forEach(e=>{LG[e.dataset.l]=e.value})};
+ phoneWire('l',LG,()=>{readL();login()});
  {let seen=0,pend=0;try{seen=localStorage.getItem('cliente-visto');pend=localStorage.getItem('cliente-reg-pend');localStorage.setItem('cliente-visto','1')}catch(e){}
   if(!window.__regShown&&(/[?&]ref=/.test(location.search)||(!seen&&!pend&&isInstalled()))){window.__regShown=1;setTimeout(()=>regView(0),0)}}
  $('#f').onsubmit=async e=>{
   e.preventDefault();
   $('#go').disabled=true;$('#go').textContent='Entrando…';
   try{
-   const d=await api('/api/entrar',{telefono:$('#tel').value,pin:$('#pin').value.trim()});
+   readL();const ph=phoneFull(LG);write('cliente-pais',ph.pais);const d=await api('/api/entrar',{telefono:ph.full,pin:$('#pin').value.trim()});
    token=d.ficha;write('cliente-ficha',token);write('cliente-app-ver',APP_V);await setLock($('#pin').value.trim());stamp();
    data=await api('/api/mis-datos');write('cliente-datos',data);syncPrefs(data.prefs);data=tidy(data);
    try{localStorage.removeItem('cliente-reg-pend')}catch(e){}
@@ -649,6 +652,26 @@ const CUBA={'Pinar del Río':['Consolación del Sur','Guane','La Palma','Los Pal
 'Guantánamo':['Baracoa','Caimanera','El Salvador','Guantánamo','Imías','Maisí','Manuel Tames','Niceto Pérez','San Antonio del Sur','Yateras'],
 'Isla de la Juventud':['Isla de la Juventud']};
 const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/; wv\)/.test(navigator.userAgent)}catch(e){return false}};
+/* países: código, nombre, prefijo telefónico e idiomas que ofrecemos (por ahora español e inglés) */
+const PAISES=[['CU','Cuba','53'],['US','Estados Unidos','1'],['ES','España','34'],['MX','México','52'],['CA','Canadá','1'],['GY','Guyana','592'],['PA','Panamá','507'],['DO','República Dominicana','1'],['PR','Puerto Rico','1'],['VE','Venezuela','58'],['CO','Colombia','57'],['EC','Ecuador','593'],['PE','Perú','51'],['AR','Argentina','54'],['CL','Chile','56'],['BR','Brasil','55'],['UY','Uruguay','598'],['CR','Costa Rica','506'],['GT','Guatemala','502'],['HN','Honduras','504'],['SV','El Salvador','503'],['NI','Nicaragua','505'],['BZ','Belice','501'],['JM','Jamaica','1'],['BS','Bahamas','1'],['HT','Haití','509'],['TT','Trinidad y Tobago','1'],['FR','Francia','33'],['IT','Italia','39'],['DE','Alemania','49'],['GB','Reino Unido','44'],['PT','Portugal','351'],['NL','Países Bajos','31'],['BE','Bélgica','32'],['CH','Suiza','41'],['SE','Suecia','46'],['RU','Rusia','7'],['UA','Ucrania','380'],['CN','China','86'],['IN','India','91'],['JP','Japón','81'],['KR','Corea del Sur','82'],['AE','Emiratos Árabes','971'],['TR','Turquía','90'],['AU','Australia','61'],['ZA','Sudáfrica','27'],['XX','Otro país','']];
+const flag=c=>c==='XX'?'🌐':String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+const paisDe=c=>PAISES.find(p=>p[0]===c)||PAISES[0];
+/* caja de teléfono: país con bandera, prefijo editable y número. Los datos van en data-r para guardarse como borrador */
+function phoneBox(id,R,label){
+ const at=id==='r'?'data-r':'data-l',nid=id==='r'?'r_telefono':'tel';
+ const p=paisDe(R.pais||(read('cliente-pais')||'CU')),pre=R.pre!==undefined?R.pre:p[2];
+ return `<label for="${nid}">${label}</label>
+ <select id="${id}_p" ${at}="pais" aria-label="País">${PAISES.map(x=>`<option value="${x[0]}" ${x[0]===p[0]?'selected':''}>${flag(x[0])} ${esc(x[1])}${x[2]?' (+'+x[2]+')':''}</option>`).join('')}</select>
+ <div class="phrow"><input id="${id}_pre" ${at}="pre" inputmode="tel" maxlength="5" aria-label="Prefijo" value="+${esc(String(pre).replace(/\D/g,''))}"><input id="${nid}" ${at}="tn" type="tel" autocomplete="tel-national" maxlength="16" placeholder="${p[0]==='CU'?'Ej: 5X XXX XXXX':'Tu número'}" value="${esc(R.tn||'')}"></div>`;
+}
+function phoneWire(id,R,again){
+ const sel=$('#'+id+'_p');if(!sel)return;
+ sel.onchange=()=>{R.pais=sel.value;R.pre=paisDe(sel.value)[2];const pi=document.getElementById(id+'_pre');if(pi)pi.value='+'+R.pre;write('cliente-pais',sel.value);again()};
+}
+function phoneFull(R){
+ const pais=R.pais||read('cliente-pais')||'CU',pre=String(R.pre!==undefined?R.pre:paisDe(pais)[2]).replace(/\D/g,''),n=String(R.tn||'').replace(/\D/g,'');
+ return {pais,pre,n,full:pais==='CU'||pre==='53'?(n.length===10&&n.startsWith('53')?n.slice(2):n):pre+n,ok:pais==='CU'||pre==='53'?(n.length===8||(n.length===10&&n.startsWith('53'))):(n.length>=6&&(pre+n).length<=15)};
+}
 let REG={};
 const REGK='cliente-reg-borrador';
 function regSave(){
@@ -737,7 +760,7 @@ async function regView(step){
  const info=REG.__info,R=REG,N=4;
  if(step===0&&!R.__chk){R.__chk=1;const d=read(REGK);if(d&&d.r&&Date.now()-d.t<6048e5&&(d.r.nombre||d.r.telefono)){Object.assign(R,d.r);R.__resume=Math.min(Math.max(+d.step||1,1),4);R.__step=0;return regView(0)}}
  const bar=n=>`<p class="muted" style="margin:0 0 6px">Paso ${n} de ${N}</p><div class="prog" aria-hidden="true" style="margin:0 0 12px;max-width:none"><i style="width:${n*100/N}%"></i></div>`;
- const keep=()=>{app.querySelectorAll('[data-r]').forEach(e=>{R[e.dataset.r]=e.value.trim?e.value.trim():e.value})};
+ const keep=()=>{app.querySelectorAll('[data-r]').forEach(e=>{R[e.dataset.r]=e.value.trim?e.value.trim():e.value});if(R.tn!==undefined)R.telefono=phoneFull(R).full};
  const nav=(prev,lbl)=>`<div class="actions" style="margin-top:12px">${prev!==null?`<button type="button" id="rprev">Atrás</button>`:''}<button class="pri" id="rnext">${lbl||'Siguiente'}</button></div>`;
  const fld=(k,label,ph,extra='')=>`<label for="r_${k}">${label}</label><input id="r_${k}" data-r="${k}" placeholder="${esc(ph)}" value="${esc(R[k]||'')}" ${extra}>`;
  if(step===0){
@@ -756,17 +779,18 @@ async function regView(step){
   ${fld('nombre','Nombre','Ej: Ana María','autocomplete="given-name" maxlength="40"')}
   ${fld('apellidos','Apellidos','Ej: Pérez Gómez','autocomplete="family-name" maxlength="60"')}
   ${fld('apodo','Apodo (opcional)','Ej: Anita','maxlength="30"')}
-  ${fld('telefono','Teléfono (el de tu WhatsApp)','Ej: 5X XXX XXXX','type="tel" autocomplete="tel" maxlength="20"')}
+  ${phoneBox('r',R,'Teléfono (el de tu WhatsApp)')}
   ${nav(0)}</form>`;
+  phoneWire('r',R,()=>{keep();regView(1)});
   $('#rprev').onclick=()=>{keep();regView(0)};
   $('#rf').onsubmit=e=>{e.preventDefault();keep();
    if((R.nombre||'').length<2)return say('Escribe tu nombre.');if((R.apellidos||'').length<2)return say('Escribe tus apellidos.');
-   if(String(R.telefono||'').replace(/\D/g,'').length<8)return say('Escribe tu teléfono completo.');regView(2)};
+   const ph=phoneFull(R);if(!ph.ok)return say(ph.pais==='CU'?'Escribe tu teléfono de 8 números.':'Escribe tu número completo, con el prefijo de tu país.');R.telefono=ph.full;write('cliente-pais',ph.pais);regView(2)};
   return;
  }
  if(step===2){
   const provs=info.provincias||[],muns=CUBA[R.provincia]||null;
-  app.innerHTML=`${bar(2)}<h2>¿Dónde te llevamos tus pedidos?</h2><p class="muted">Necesitamos tu dirección completa para llegar a tu puerta.</p><form id="rf" novalidate>
+  app.innerHTML=`${bar(2)}<h2>¿Dónde te llevamos tus pedidos?</h2><p class="muted">${(R.pais||'CU')!=='CU'?'Escribe la dirección <b>en Cuba</b> donde recibirán tus pedidos. Luego podrás guardar varias.':'Necesitamos tu dirección completa para llegar a tu puerta.'}</p><form id="rf" novalidate>
   <label for="r_provincia">Provincia</label><select id="r_provincia" data-r="provincia"><option value="">Elige tu provincia</option>${provs.map(x=>`<option ${R.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
   <label for="r_municipio">Municipio</label>${muns?`<select id="r_municipio" data-r="municipio"><option value="">Elige tu municipio</option>${muns.map(x=>`<option ${R.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="r_municipio" data-r="municipio" placeholder="Tu municipio" value="${esc(R.municipio||'')}">`}
   ${fld('reparto','Reparto o barrio','Ej: Reparto Lenin, Ciudad Jardín, Centro','maxlength="60"')}
@@ -814,7 +838,7 @@ async function regView(step){
   $('#rs').disabled=true;
   const origen=refUrl?'referido':/[?&]s=/.test(location.search)?'sucursal':isInstalled()?'app':'enlace';
   try{
-   const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,origen,acepta:true,terminos:TERMS_V});
+   const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,pais:phoneFull(R).pais,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,origen,acepta:true,terminos:TERMS_V});
    if(d.auto){const tl0=R.telefono;REG={};regClear();return enterWith(tl0,a)}
    const q=d.quien||{},tel=String(q.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
    const msg=`Hola, pedí mi acceso a la app con el teléfono ${String(R.telefono||'').trim()}. Soy ${R.nombre} ${R.apellidos}.`;
