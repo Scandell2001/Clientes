@@ -273,6 +273,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.7',t:'Nuevo: «Lo que viene». En tu Cuenta ves lo que ya puedes usar y lo que estamos preparando: app en inglés, pagos desde el extranjero y más.',to:'lqv'},
  {v:'2026-12-17.3',t:'Nuevo: «Mis direcciones». Guarda varias direcciones de entrega, marca una principal y elige en cada pedido dónde lo quieres: la sucursal de esa provincia lo atiende.',to:'direcciones'},
  {v:'2026-12-17.2',t:'Ahora puedes registrarte y entrar desde otros países: elige tu país y tu prefijo. Y lo que escribes en el registro, en «Mis datos» y en tu pedido ya no se pierde si minimizas la app.',to:'cuenta'},
  {v:'2026-12-17.1',t:'Nueva pantalla «Mis datos» en Cuenta para completar tu dirección con el formato nuevo (lo obligatorio dice «Falta»). Tu cumpleaños ahora queda fijo: si te equivocaste, puedes pedir un cambio. Y si cambias de número, lo pides ahí mismo.',to:'cuenta'},
@@ -1441,6 +1442,13 @@ const PERF_REQ=['provincia','municipio','reparto','calle','entre','numero'];
 const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:p.provincia||data.provincia||'',municipio:p.municipio||'',reparto:p.reparto||'',calle:p.calle||'',entre:p.entre||'',numero:p.numero||'',cp:p.cp||'',correo:p.correo||''}};
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
+/* «Lo que viene»: foto de lo que ya existe y de lo que se está preparando */
+const LQV={ya:[['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
+ pronto:[['🌐','La app en inglés','Español e inglés, con sugerencia de idioma según tu país.'],['💬','Notas traducidas','Lo que escribas en otro idioma llega traducido a la tienda.'],['💳','Pagos desde el extranjero','PayPal primero, y quién paga por ti en Cuba.'],['🔦','Tutorial guiado','La app te enseña cada parte paso a paso.'],['🤝','Comisión para Socios','Ganas un porcentaje de la ganancia por las compras de tus amigos, en tu Fondo.']]};
+function lqvView(){
+ const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
+ app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
+ <h3>✅ Ya disponible</h3>${li(LQV.ya)}<h3>⏳ En camino</h3>${li(LQV.pronto)}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
 /* agenda de direcciones: la dirección que eliges en cada pedido decide quién lo atiende */
 const DIRK=8;
 function addrBook(){
@@ -1541,6 +1549,7 @@ function accountView(){
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
+ <a class="card go" href="#lo-que-viene"><div><b>🔭 Lo que viene</b><small>Lo nuevo y lo que estamos preparando</small></div></a>
  <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
  ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
@@ -1941,7 +1950,7 @@ function newsView(){
  let mig=false;for(const n of news)if(n.r&&!n.a){readNews(n);mig=true}if(mig)saveNews();
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch).sort((a,b)=>(Date.parse(b.d)||0)-(Date.parse(a.d)||0)),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
-  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='direcciones'?'#direcciones':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
+  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='direcciones'?'#direcciones':n.to==='lqv'?'#lo-que-viene':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b>${n.m?`<span class="msgb">${esc(n.m)}</span>`:''}<small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}<div class="nb">${!n.r&&!n.a?'<button class="ok" data-ok>Marcar como leída</button>':''}<button class="ok dl" data-del>Eliminar</button></div></div></div>`;
  };
@@ -2081,6 +2090,7 @@ function show0(){
  if(h==='#cuenta')return accountView();
  if(h==='#mis-datos')return datosView();
  if(h==='#direcciones')return dirView();
+ if(h==='#lo-que-viene')return lqvView();
  if(h==='#estilo')return styleView();
  if(h==='#referidos')return refView();
  if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
