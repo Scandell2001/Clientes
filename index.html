@@ -273,6 +273,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.6',t:'Nueva sección «Privacidad y términos»: explicada paso a paso, con cómo pagas, tus premios y tus datos. Cuando cambie algo, te mostraremos solo lo nuevo.',to:'cuenta'},
  {v:'2026-12-16.5',t:'Premios de «Invita y gana»: bono de 5 % por cada amigo, niveles de descuento y la invitación al programa VIP. Míralos en tu cuenta.',to:'cuenta'},
  {v:'2026-12-16.4',t:'Nuevo: «Invita y gana» en tu cuenta. Comparte tu enlace con amigos; cuando reciban su acceso aparecerán ahí.',to:'cuenta'},
  {v:'2026-12-16.3',t:'Cuando la tienda te pida una aclaración sobre una factura, la verás dentro de ese pedido y podrás responder ahí mismo, sin salir de la app.',to:'pedidos'},
@@ -592,6 +593,15 @@ $('#lg').onclick=tryUnlock;
 $('#lp').onkeydown=e=>{if(e.key==='Enter')tryUnlock()};
 $('#lx').onclick=leave;
 const unread=()=>news.filter(n=>!n.r&&!n.a).length;
+async function enterWith(tel,pin){
+ app.innerHTML='<h2>¡Cuenta creada!</h2><p class="muted">Entrando…</p>';
+ try{
+  const d=await api('/api/entrar',{telefono:tel,pin});
+  token=d.ficha;write('cliente-ficha',token);write('cliente-app-ver',APP_V);await setLock(pin);stamp();
+  data=await api('/api/mis-datos');write('cliente-datos',data);syncPrefs(data.prefs);data=tidy(data);
+  offline=false;location.hash='';try{localStorage.setItem('cliente-nuevo','1');localStorage.removeItem('cliente-reg-pend')}catch(e){}$('#msg').hidden=true;show();
+ }catch(e){app.innerHTML=`<h2>¡Cuenta creada!</h2><p>Ya puedes entrar con tu teléfono y tu PIN.</p><small>${esc(e&&e.message||'')}</small><button class="pri" id="rb">Ir a entrar</button>`;$('#rb').onclick=login}
+}
 function login(){
  app.innerHTML=`<h2>Mis pedidos</h2>
  <p>Entra con tu número de teléfono y el PIN que te dio la tienda.</p>
@@ -599,9 +609,11 @@ function login(){
  <label for="pin">PIN (6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
  <button class="pri" id="go">Entrar</button></form>
  <p class="muted center">Si olvidaste tu PIN, pide uno nuevo a la tienda.</p>
- <button type="button" id="rgo">Aún no tengo acceso: pedirlo</button>`;
- $('#rgo').onclick=regView;
- if(/[?&]ref=/.test(location.search)&&!window.__regShown){window.__regShown=1;setTimeout(regView,0)}
+ ${(()=>{try{return localStorage.getItem('cliente-reg-pend')?'<p class="note">Tu solicitud está en revisión. Cuando te aprueben, entra aquí con tu teléfono y el PIN que elegiste.</p>':''}catch(e){return ''}})()}
+ <button type="button" id="rgo">Aún no tengo cuenta: registrarme</button>`;
+ $('#rgo').onclick=()=>regView(0);
+ {let seen=0,pend=0;try{seen=localStorage.getItem('cliente-visto');pend=localStorage.getItem('cliente-reg-pend');localStorage.setItem('cliente-visto','1')}catch(e){}
+  if(!window.__regShown&&(/[?&]ref=/.test(location.search)||(!seen&&!pend&&isInstalled()))){window.__regShown=1;setTimeout(()=>regView(0),0)}}
  $('#f').onsubmit=async e=>{
   e.preventDefault();
   $('#go').disabled=true;$('#go').textContent='Entrando…';
@@ -609,6 +621,7 @@ function login(){
    const d=await api('/api/entrar',{telefono:$('#tel').value,pin:$('#pin').value.trim()});
    token=d.ficha;write('cliente-ficha',token);write('cliente-app-ver',APP_V);await setLock($('#pin').value.trim());stamp();
    data=await api('/api/mis-datos');write('cliente-datos',data);syncPrefs(data.prefs);data=tidy(data);
+   try{localStorage.removeItem('cliente-reg-pend')}catch(e){}
    offline=false;location.hash='';$('#msg').hidden=true;show();
   }catch(err){
    say(err.message);
@@ -616,27 +629,185 @@ function login(){
   }
  };
 }
-/* solicitud de acceso (con enlace de un amigo o sin él) */
-async function regView(){
- app.innerHTML=`<h2>Pedir mi acceso</h2><p class="muted">Cargando…</p>`;
- let info;try{info=await api('/api/registro/info',{ref:refUrl})}catch(e){app.innerHTML=`<h2>Pedir mi acceso</h2><p class="note">${esc(e.message)}</p><button id="rb">Volver</button>`;$('#rb').onclick=login;return}
- app.innerHTML=`<h2>Pedir mi acceso</h2>
- ${info.invita?`<p class="note">${esc(info.invita)} te invitó a conocer la tienda.</p>`:''}
- <p class="muted">Déjanos tus datos y quien te atiende te dará tu acceso. Así te llevamos tus compras de tiendas online a Cuba.</p>
- <form id="rf"><label for="rn">Nombre y apellidos</label><input id="rn" maxlength="80" autocomplete="name" required>
- <label for="rt">Teléfono</label><input id="rt" type="tel" maxlength="20" autocomplete="tel" required>
- <label for="rp">Provincia</label><select id="rp" required><option value="">Elige tu provincia</option>${(info.provincias||[]).map(x=>`<option>${esc(x)}</option>`).join('')}</select>
- <label for="rd">Dirección para las entregas</label><input id="rd" maxlength="200" autocomplete="street-address" required>
- <button class="pri" id="rs">Enviar solicitud</button></form>
+/* solicitud de acceso: registro guiado por pasos (con enlace de un amigo o sin él) */
+const CUBA={'Pinar del Río':['Consolación del Sur','Guane','La Palma','Los Palacios','Mantua','Minas de Matahambre','Pinar del Río','San Juan y Martínez','San Luis','Sandino','Viñales'],
+'Artemisa':['Alquízar','Artemisa','Bahía Honda','Bauta','Caimito','Candelaria','Guanajay','Güira de Melena','Mariel','San Antonio de los Baños','San Cristóbal'],
+'La Habana':['Arroyo Naranjo','Boyeros','Centro Habana','Cerro','Cotorro','Diez de Octubre','Guanabacoa','La Habana del Este','La Habana Vieja','La Lisa','Marianao','Playa','Plaza de la Revolución','Regla','San Miguel del Padrón'],
+'Mayabeque':['Batabanó','Bejucal','Güines','Jaruco','Madruga','Melena del Sur','Nueva Paz','Quivicán','San José de las Lajas','San Nicolás de Bari','Santa Cruz del Norte'],
+'Matanzas':['Calimete','Cárdenas','Ciénaga de Zapata','Colón','Jagüey Grande','Jovellanos','Limonar','Los Arabos','Martí','Matanzas','Pedro Betancourt','Perico','Unión de Reyes'],
+'Cienfuegos':['Abreus','Aguada de Pasajeros','Cienfuegos','Cruces','Cumanayagua','Lajas','Palmira','Rodas'],
+'Villa Clara':['Caibarién','Camajuaní','Cifuentes','Corralillo','Encrucijada','Manicaragua','Placetas','Quemado de Güines','Ranchuelo','Remedios','Sagua la Grande','Santa Clara','Santo Domingo'],
+'Sancti Spíritus':['Cabaiguán','Fomento','Jatibonico','La Sierpe','Sancti Spíritus','Taguasco','Trinidad','Yaguajay'],
+'Ciego de Ávila':['Baraguá','Bolivia','Chambas','Ciego de Ávila','Ciro Redondo','Florencia','Majagua','Morón','Primero de Enero','Venezuela'],
+'Camagüey':['Camagüey','Carlos Manuel de Céspedes','Esmeralda','Florida','Guáimaro','Jimaguayú','Minas','Najasa','Nuevitas','Santa Cruz del Sur','Sibanicú','Sierra de Cubitas','Vertientes'],
+'Las Tunas':['Amancio','Colombia','Jesús Menéndez','Jobabo','Las Tunas','Majibacoa','Manatí','Puerto Padre'],
+'Holguín':['Antilla','Báguanos','Banes','Cacocum','Calixto García','Cueto','Frank País','Gibara','Holguín','Mayarí','Moa','Rafael Freyre','Sagua de Tánamo','Urbano Noris'],
+'Granma':['Bartolomé Masó','Bayamo','Buey Arriba','Campechuela','Cauto Cristo','Guisa','Jiguaní','Manzanillo','Media Luna','Niquero','Pilón','Río Cauto','Yara'],
+'Santiago de Cuba':['Contramaestre','Guamá','Mella','Palma Soriano','San Luis','Santiago de Cuba','Segundo Frente','Songo-La Maya','Tercer Frente'],
+'Guantánamo':['Baracoa','Caimanera','El Salvador','Guantánamo','Imías','Maisí','Manuel Tames','Niceto Pérez','San Antonio del Sur','Yateras'],
+'Isla de la Juventud':['Isla de la Juventud']};
+const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/; wv\)/.test(navigator.userAgent)}catch(e){return false}};
+let REG={};
+/* Privacidad y términos: cada tema lleva la versión en que cambió por última vez; así el cliente solo ve lo nuevo */
+const TERMS_V='2026-12-16';
+const TERMS=[
+{id:'hola',e:'👋',t:'Así funciona todo',v:'2026-12-16',s:'De tu pedido a tu puerta, en 6 pasos',h:`<p>Te ayudamos a comprar en tiendas online (Amazon, Shein, Temu y más) y te lo llevamos hasta tu casa.</p>
+<ol><li><b>Pides:</b> mandas los enlaces de lo que quieres.</li><li><b>Te enviamos la factura</b> con el detalle y el total.</li><li><b>Tú decides:</b> la aceptas, pides cambios o la rechazas.</li><li><b>Pagas</b> y nos avisas desde la app.</li><li><b>Compramos y viajas con nosotros:</b> ves cada paso en «Mis pedidos».</li><li><b>Te lo llevamos</b> a la dirección que nos diste.</li></ol>`},
+{id:'datos',e:'📋',t:'Qué datos te pedimos',v:'2026-12-16',s:'Solo lo necesario para llegar a tu puerta',h:`<p>Tu <b>nombre, teléfono y dirección completa</b> (calle, entre calles, número, reparto y municipio). Sin eso no podemos identificarte ni entregarte tus pedidos.</p>
+<p>El <b>cumpleaños</b> y el <b>correo</b> son opcionales. El cumpleaños es para felicitarte y darte regalos. El correo, por si prefieres que te escribamos por ahí.</p>`},
+{id:'ven',e:'👀',t:'Quién ve tus datos',v:'2026-12-16',s:'Solo quien te atiende',h:`<p>Solo la tienda y la sucursal que te atiende, y solo para atender tus pedidos.</p>
+<ul><li>No vendemos ni regalamos tus datos.</li><li>No los publicamos.</li><li>Otros clientes nunca ven tu teléfono ni tu dirección. Si invitas a un amigo, de ti solo se ve tu nombre de pila.</li></ul>`},
+{id:'pin',e:'🔑',t:'Tu PIN y tu cuenta',v:'2026-12-16',s:'Una cuenta por persona, un PIN solo tuyo',h:`<p>Tú eliges tu PIN y <b>nadie puede verlo</b>: se guarda transformado, no como lo escribiste. Si lo olvidas, la tienda te da uno nuevo. No lo compartas.</p>
+<p>Cada <b>teléfono tiene una sola cuenta</b>, con los datos reales de su dueño. Para evitar abusos, limitamos cuántos registros se pueden hacer desde un mismo dispositivo en poco tiempo. Las cuentas con datos falsos o con el número de otra persona pueden suspenderse.</p>`},
+{id:'pagos',e:'💳',t:'Cómo pagas',v:'2026-12-16',s:'Claro y sin sorpresas',h:`<ul><li><b>El total está en la factura.</b> Antes de pagar ves cada artículo, el envío y los descuentos. Pagas lo que dice la factura.</li>
+<li><b>Formas de pago:</b> las que ves en la factura y en «Pagar». Puedes pagar en USD o en CUP según lo que ofrezca tu sucursal.</li>
+<li><b>Avisas tu pago desde la app</b> y la tienda lo confirma. Cuando lo confirma, queda registrado en tu cuenta y te llega tu comprobante.</li>
+<li><b>Tu fondo</b> es saldo a favor que tienes con la tienda. Puedes usarlo en tus facturas o pedir que te lo devuelvan.</li>
+<li>Si te falta algo por pagar, la app te lo muestra en «Por pagar» y te recuerda tu fecha si elegiste una.</li></ul>`},
+{id:'cambios',e:'🔁',t:'Cambios, demoras y reclamos',v:'2026-12-16',s:'Siempre puedes preguntar',h:`<ul><li>Antes de aceptar una factura puedes <b>pedir cambios</b> (cantidad, artículo, forma de pago…).</li>
+<li>Si algo no está claro, te enviamos una <b>aclaración</b> y la respondes desde la app.</li>
+<li>Si hay una demora o un problema, lo ves en tu pedido y puedes escribirnos. Cuando corresponde, te ofrecemos una compensación.</li>
+<li>Para cualquier duda tienes «Enviar un comentario o reporte» en tu cuenta.</li></ul>`},
+{id:'premios',e:'🎁',t:'Premios y referidos',v:'2026-12-16',s:'Te recompensamos por traer amigos y por comprar',h:`<ul><li><b>Bienvenida:</b> si llegas con el enlace de un amigo, tienes 10 % en tu primer pedido, o 5 % en el pedido y 5 % en el envío con delivery gratis.</li>
+<li><b>Bono de 5 %</b> por cada amigo que invitas y paga su primera factura. Puedes guardar hasta 10 y usas uno por factura.</li>
+<li><b>Con 5 amigos activos</b> te invitamos al programa VIP. Con <b>10</b> tienes 5 % y con <b>15 o más</b>, 10 %, mientras sigan activos (una compra pagada en el último mes).</li>
+<li>Solo se aplica <b>un premio por factura</b> (el mayor). Los premios pueden cambiar con aviso, y los registros falsos o repetidos los anulan.</li></ul>`},
+{id:'derechos',e:'🙋',t:'Tus derechos y cambios',v:'2026-12-16',s:'Tú mandas sobre tus datos',h:`<p>Puedes pedirnos que <b>corrijamos o borremos</b> tus datos y tu cuenta, escribiendo a la tienda desde la app. Al borrarla, conservamos solo lo necesario de las facturas ya emitidas.</p>
+<p>Cuando cambiemos algo aquí, te avisamos y te mostramos <b>solo lo nuevo</b>. Podrás aceptarlo o decirnos por qué no estás de acuerdo.</p>`}];
+const termsRead=()=>{try{return JSON.parse(localStorage.getItem('cliente-terms-leidas')||'[]')}catch(e){return []}};
+const termsMark=id=>{try{const l=termsRead();if(!l.includes(id)){l.push(id);localStorage.setItem('cliente-terms-leidas',JSON.stringify(l))}}catch(e){}};
+const termsAccepted=()=>(typeof data==='object'&&data&&data.terminos)||'';
+const termsNew=()=>TERMS.filter(x=>x.v>termsAccepted());
+const termsPending=()=>!!data&&termsNew().length>0;
+let PV={mode:'list',i:0};
+async function termsAccept(){
+ try{await api('/api/terminos',{v:TERMS_V});if(data)data.terminos=TERMS_V;try{write('cliente-datos',data)}catch(e){}say('¡Gracias! Quedó guardado.');return true}catch(e){say(e.message);return false}
+}
+/* back: función para volver. Con sesión iniciada, muestra solo lo nuevo si algo cambió desde lo que aceptó. */
+function privView(back,opts){
+ opts=opts||{};
+ const logged=!!token&&!!data,acc=logged?termsAccepted():TERMS_V;
+ const onlyNew=logged&&acc&&opts.nuevo!==false&&termsNew().length&&opts.nuevo;
+ const items=onlyNew?termsNew():TERMS,read=termsRead();
+ const needs=logged&&termsPending();
+ const head=onlyNew?`<h2>Lo que cambió 📝</h2><p class="muted">Actualizamos nuestra privacidad y términos. Aquí está <b>solo lo nuevo</b>; el resto sigue igual.</p>`:`<h2>Privacidad y términos</h2><p class="muted">Esto es lo que debes saber, explicado sin letra chiquita. Léelo con calma y cuando quieras.</p>`;
+ if(PV.mode==='guide'){
+  const i=Math.min(PV.i,items.length-1),it=items[i],last=i===items.length-1;
+  app.innerHTML=`${head}<p class="muted" style="margin:0 0 6px">${i+1} de ${items.length}</p><div class="prog" aria-hidden="true" style="margin:0 0 12px;max-width:none"><i style="width:${(i+1)*100/items.length}%"></i></div>
+  <div class="card"><div style="font-size:40px;line-height:1" aria-hidden="true">${it.e}</div><h3 style="margin:8px 0">${esc(it.t)}</h3>${it.h}</div>
+  <div class="actions"><button id="pvp" ${i?'':'disabled'}>Anterior</button><button class="pri" id="pvn">${last?'Terminar':'Siguiente'}</button></div>
+  <button type="button" id="pvs">Saltar y ver la lista</button>`;
+  termsMark(it.id);
+  $('#pvp').onclick=()=>{PV.i=Math.max(0,i-1);privView(back,opts)};
+  $('#pvn').onclick=()=>{if(last){PV.mode='list'}else PV.i=i+1;privView(back,opts)};
+  $('#pvs').onclick=()=>{PV.mode='list';privView(back,opts)};
+  return;
+ }
+ const done=items.filter(x=>read.includes(x.id)).length;
+ app.innerHTML=`${head}
+ <div class="note">${done===items.length?'✅ Ya leíste todo.':`Llevas ${done} de ${items.length}.`}<br><button class="pri" id="pvg" style="margin-top:8px">${done?'Seguir paso a paso':'Leer paso a paso'}</button></div>
+ ${items.map(x=>`<details class="card" data-pv="${esc(x.id)}"><summary style="display:flex;gap:10px;align-items:center;cursor:pointer"><span style="font-size:24px" aria-hidden="true">${x.e}</span><span style="flex:1"><b>${esc(x.t)}</b><small style="display:block">${esc(x.s)}</small></span>${read.includes(x.id)?'<span aria-label="Leído">✓</span>':''}</summary><div style="margin-top:10px">${x.h}<button type="button" data-pr="${esc(x.id)}">Marcar como leído</button></div></details>`).join('')}
+ ${needs?`<h3>¿Estás de acuerdo?</h3><p class="muted">Puedes aceptar ahora o verlo después: la app sigue funcionando igual. Si algo no te parece, cuéntanos por qué.</p>
+ <button class="pri" id="pva">Acepto${onlyNew?' los cambios':''}</button><button type="button" id="pvd">No estoy de acuerdo con algo</button>
+ <div id="pvf" hidden><label for="pvt">¿Qué no te parece y por qué?</label><textarea id="pvt" rows="4" maxlength="800" placeholder="Cuéntanos con confianza"></textarea><button class="pri" id="pvs2">Enviar mi opinión</button></div>`:(logged&&acc?`<p class="muted center">Aceptaste la versión del ${esc(acc)}.</p>`:'')}
  <button type="button" id="rb">Volver</button>`;
- $('#rb').onclick=login;
+ $('#pvg').onclick=()=>{PV.mode='guide';PV.i=0;privView(back,opts)};
+ app.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{termsMark(b.dataset.pr);b.closest('details').open=false;privView(back,opts)});
+ $('#rb').onclick=()=>{PV.mode='list';back()};
+ if($('#pva'))$('#pva').onclick=async()=>{if(await termsAccept()){PV.mode='list';back()}};
+ if($('#pvd')){$('#pvd').onclick=()=>{$('#pvf').hidden=false;$('#pvt').focus()};
+  $('#pvs2').onclick=async()=>{const t=$('#pvt').value.trim();if(t.length<5)return say('Cuéntanos un poco más.');
+   try{await api('/api/reporte',{categoria:'Queja',texto:'[Privacidad y términos '+TERMS_V+'] '+t,ver:APP_VER,dispositivo:'',pantalla:'#privacidad'});say('Gracias por decírnoslo. Lo revisamos y te respondemos.');PV.mode='list';back()}catch(e){say(e.message)}}}
+}
+async function regView(step){
+ step=typeof step==='number'?step:0;
+ if(!REG.__info){
+  app.innerHTML=`<h2>Crear mi cuenta</h2><p class="muted">Cargando…</p>`;
+  try{REG.__info=await api('/api/registro/info',{ref:refUrl})}catch(e){app.innerHTML=`<h2>Crear mi cuenta</h2><p class="note">${esc(e.message)}</p><button id="rb">Volver</button>`;$('#rb').onclick=login;return}
+ }
+ const info=REG.__info,R=REG,N=4;
+ const bar=n=>`<p class="muted" style="margin:0 0 6px">Paso ${n} de ${N}</p><div class="prog" aria-hidden="true" style="margin:0 0 12px;max-width:none"><i style="width:${n*100/N}%"></i></div>`;
+ const keep=()=>{app.querySelectorAll('[data-r]').forEach(e=>{R[e.dataset.r]=e.value.trim?e.value.trim():e.value})};
+ const nav=(prev,lbl)=>`<div class="actions" style="margin-top:12px">${prev!==null?`<button type="button" id="rprev">Atrás</button>`:''}<button class="pri" id="rnext">${lbl||'Siguiente'}</button></div>`;
+ const fld=(k,label,ph,extra='')=>`<label for="r_${k}">${label}</label><input id="r_${k}" data-r="${k}" placeholder="${esc(ph)}" value="${esc(R[k]||'')}" ${extra}>`;
+ if(step===0){
+  app.innerHTML=`<h2>¡Bienvenido${info.invita?'':' a la tienda'}!</h2>
+  ${info.invita?`<p class="note"><b>${esc(info.invita)}</b> te invitó a conocer la tienda. Al registrarte tienes un regalo de bienvenida.</p>`:''}
+  <p>Te llevamos tus compras de tiendas online (Amazon, Shein, Temu y más) hasta tu casa en Cuba, y te mantenemos al tanto de cada paso.</p>
+  <p class="muted">Primero cuéntanos un poco de ti. Son 4 pasos cortos y quien te atiende aprobará tu cuenta.</p>
+  <button class="pri" id="rnext">Empezar</button><button type="button" id="rb">Ya tengo cuenta: entrar</button>`;
+  $('#rb').onclick=login;$('#rnext').onclick=()=>regView(1);return;
+ }
+ if(step===1){
+  app.innerHTML=`${bar(1)}<h2>Tus datos</h2><form id="rf" novalidate>
+  ${fld('nombre','Nombre','Ej: Ana María','autocomplete="given-name" maxlength="40"')}
+  ${fld('apellidos','Apellidos','Ej: Pérez Gómez','autocomplete="family-name" maxlength="60"')}
+  ${fld('apodo','Apodo (opcional)','Ej: Anita','maxlength="30"')}
+  ${fld('telefono','Teléfono (el de tu WhatsApp)','Ej: 5X XXX XXXX','type="tel" autocomplete="tel" maxlength="20"')}
+  ${nav(0)}</form>`;
+  $('#rprev').onclick=()=>{keep();regView(0)};
+  $('#rf').onsubmit=e=>{e.preventDefault();keep();
+   if((R.nombre||'').length<2)return say('Escribe tu nombre.');if((R.apellidos||'').length<2)return say('Escribe tus apellidos.');
+   if(String(R.telefono||'').replace(/\D/g,'').length<8)return say('Escribe tu teléfono completo.');regView(2)};
+  return;
+ }
+ if(step===2){
+  const provs=info.provincias||[],muns=CUBA[R.provincia]||null;
+  app.innerHTML=`${bar(2)}<h2>¿Dónde te llevamos tus pedidos?</h2><p class="muted">Necesitamos tu dirección completa para llegar a tu puerta.</p><form id="rf" novalidate>
+  <label for="r_provincia">Provincia</label><select id="r_provincia" data-r="provincia"><option value="">Elige tu provincia</option>${provs.map(x=>`<option ${R.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  <label for="r_municipio">Municipio</label>${muns?`<select id="r_municipio" data-r="municipio"><option value="">Elige tu municipio</option>${muns.map(x=>`<option ${R.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="r_municipio" data-r="municipio" placeholder="Tu municipio" value="${esc(R.municipio||'')}">`}
+  ${fld('reparto','Reparto o barrio','Ej: Reparto Lenin, Ciudad Jardín, Centro','maxlength="60"')}
+  ${fld('calle','Calle','Ej: Calle Maceo','maxlength="80"')}
+  ${fld('entre','Entre qué calles (o esquina)','Ej: entre 5ta y 6ta, o esquina a Martí','maxlength="120"')}
+  ${fld('numero','Número de la casa','Ej: 123, o 45-B','maxlength="20"')}
+  ${fld('cp','Código postal (opcional)','Ej: 80100','inputmode="numeric" maxlength="10"')}
+  ${nav(1)}</form>`;
+  $('#r_provincia').onchange=()=>{keep();R.municipio='';regView(2)};
+  $('#rprev').onclick=()=>{keep();regView(1)};
+  $('#rf').onsubmit=e=>{e.preventDefault();keep();
+   if(!R.provincia)return say('Elige tu provincia.');if(!R.municipio)return say('Elige tu municipio.');if(!R.reparto)return say('Escribe tu reparto o barrio.');
+   if(!R.calle)return say('Escribe tu calle.');if(!R.entre)return say('Escribe entre qué calles queda tu casa, o la esquina.');if(!R.numero)return say('Escribe el número de tu casa.');regView(3)};
+  return;
+ }
+ if(step===3){
+  const p=bdParse(R.cumple)||{};
+  app.innerHTML=`${bar(3)}<h2>Un detalle más</h2><form id="rf" novalidate>
+  <div class="card"><b>🎂 ¿Cuándo es tu cumpleaños?</b><small>La tienda tiene regalos para ti en tu cumpleaños. Es opcional, pero así no nos lo perdemos. El año no hace falta.</small>
+  <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option ${p.d===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
+  <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}" ${p.m===i+1?'selected':''}>${m}</option>`).join('')}</select>
+  <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año" value="${p.y||''}"></div></div>
+  ${fld('correo','Correo (opcional)','Ej: ana@correo.com','type="email" autocomplete="email" maxlength="80"')}
+  ${nav(2)}</form>`;
+  const rd=()=>{const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();if(!d&&!m&&!y)return '';if(!d||!m)return null;if(y&&!/^\d{4}$/.test(y))return null;return (y?y+'-':'')+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+  $('#rprev').onclick=()=>{keep();const v=rd();if(v!==null)R.cumple=v;regView(2)};
+  $('#rf').onsubmit=e=>{e.preventDefault();keep();const v=rd();if(v===null)return say('Revisa tu cumpleaños: elige día y mes, y el año con 4 números.');R.cumple=v;
+   if(R.correo&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(R.correo))return say('Revisa tu correo.');regView(4)};
+  return;
+ }
+ app.innerHTML=`${bar(4)}<h2>Elige tu PIN</h2><p class="muted">Con tu teléfono y este PIN de 6 números entrarás a la app. Solo tú lo sabrás: ni la tienda lo ve.</p><form id="rf" novalidate>
+ <label for="r_pin">PIN (6 números)</label><input id="r_pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+ <label for="r_pin2">Repite tu PIN</label><input id="r_pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+ <small>Evita PIN fáciles como 123456 o 111111.</small>
+ <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="r_ok" ${R.acepta?'checked':''} style="width:auto;margin-top:3px"><span>Acepto los términos y la política de privacidad. <a href="#" id="r_pv">Leerlos</a></span></label>
+ <div class="actions" style="margin-top:12px"><button type="button" id="rprev">Atrás</button><button class="pri" id="rs">Enviar mi solicitud</button></div></form>`;
+ $('#rprev').onclick=()=>regView(3);
+ $('#r_pv').onclick=e=>{e.preventDefault();R.pin1=$('#r_pin').value;R.pin2=$('#r_pin2').value;R.acepta=$('#r_ok').checked;privView(()=>regView(4),{nuevo:false})};
+ if(R.pin1)$('#r_pin').value=R.pin1;if(R.pin2)$('#r_pin2').value=R.pin2;
  $('#rf').onsubmit=async e=>{
-  e.preventDefault();$('#rs').disabled=true;
+  e.preventDefault();
+  const a=$('#r_pin').value,b=$('#r_pin2').value;if(!$('#r_ok').checked)return say('Para registrarte acepta los términos y la privacidad.');
+  if(!/^\d{6}$/.test(a))return say('El PIN son 6 números.');if(a!==b)return say('Los dos PIN no son iguales.');
+  if(/^(\d)\1{5}$/.test(a)||'01234567890'.includes(a)||'09876543210'.includes(a))return say('Ese PIN es muy fácil de adivinar. Elige otro.');
+  $('#rs').disabled=true;
+  const origen=refUrl?'referido':/[?&]s=/.test(location.search)?'sucursal':isInstalled()?'app':'enlace';
   try{
-   const d=await api('/api/registro/pedir',{nombre:$('#rn').value,telefono:$('#rt').value,provincia:$('#rp').value,direccion:$('#rd').value,ref:refUrl});
+   const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,origen,acepta:true,terminos:TERMS_V});
+   if(d.auto){const tl0=R.telefono;REG={};return enterWith(tl0,a)}
    const q=d.quien||{},tel=String(q.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
-   const msg=`Hola, pedí mi acceso a la app con el teléfono ${$('#rt').value.trim()}. Soy ${$('#rn').value.trim()}.`;
-   app.innerHTML=`<h2>¡Solicitud enviada!</h2><p>${d.repetido?'Ya teníamos tu solicitud.':''} ${q.nombre?esc(q.nombre)+' la revisará y te dará tu PIN.':'La revisarán y te darán tu PIN.'}</p>
+   const msg=`Hola, pedí mi acceso a la app con el teléfono ${String(R.telefono||'').trim()}. Soy ${R.nombre} ${R.apellidos}.`;
+   try{localStorage.setItem('cliente-reg-pend',String(R.telefono||''))}catch(e){}
+   REG={};
+   app.innerHTML=`<h2>¡Solicitud enviada!</h2><p>${d.repetido?'Ya teníamos tu solicitud. ':''}${q.nombre?esc(q.nombre)+' la revisará y te avisará cuando puedas entrar.':'La revisarán y te avisarán cuando puedas entrar.'} Cuando te avisen, entra con tu teléfono y el PIN que acabas de elegir.</p>
    ${n?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a><small>Así confirmamos que el número es tuyo y vamos más rápido.</small>`:''}
    <button id="rb">Ir a entrar</button>`;
    $('#rb').onclick=login;
@@ -663,6 +834,7 @@ function home(){
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
  const ready=live.filter(([p])=>p.paso===6).length,pend=(data.solicitudes||[]).filter(x=>x.estado==='pendiente').length;
  const todo=[];
+ {if(termsPending())todo.push(`<a class="card go fresh" href="${termsAccepted()?'#privacidad-nuevo':'#privacidad'}"><div><b>${termsAccepted()?'📝 Actualizamos nuestra privacidad y términos':'👋 Conoce cómo cuidamos tus datos'}</b><small>${termsAccepted()?'Mira solo lo nuevo y dinos si estás de acuerdo':'Es corto y claro. Léelo cuando quieras'}</small></div></a>`)}
  {const cp=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>q.comp&&!q.comp.aplicada&&q.comp.estado!=='aplicada'&&!q.comp.elige);if(cp.length)todo.push(`<a class="card go fresh" href="#pedido-${cp[0][1]}"><div><b>Tienes una compensación por una demora</b><small>Elige cómo quieres recibirla</small></div></a>`)}
  {const bd=bdDays(data.cumple);if(bd&&bd.days===0)todo.push(`<div class="card bday"><b>🎂 ¡Feliz cumpleaños, ${esc(d.nombre)}!</b><small>${bd.age?`Hoy cumples ${bd.age} años. `:''}Gracias por ser parte de ${esc((data.sucursal&&data.sucursal.nombre)||(data.tienda&&data.tienda.nombre)||'nuestra tienda')}. Te deseamos un día lleno de alegría 💛</small></div>`)}
  if(ready&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedidos"><div><b>${ready} pedido${ready>1?'s':''} listo${ready>1?'s':''} para entregar</b><small>Toca para verlo${ready>1?'s':''}</small></div></a>`);
@@ -703,7 +875,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.6 (beta)';
+const APP_VER='0.10.7 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1160,6 +1332,7 @@ function accountView(){
  <h3>Comunidad</h3>
  ${groupBox()}${refBox()}
  <h3>Tienda</h3>
+ <a class="card go" href="#privacidad"><div><span>Cómo cuidamos tus datos</span><b>Privacidad y términos</b></div></a>
  ${!data.sucursal&&data.tienda&&(data.tienda.envios||[]).length?`<a class="card go" href="#envios"><div><span>Cuánto cuesta y cuánto tarda</span><b>Tarifas y tiempos de envío</b></div></a>`:''}
  <a class="card go" href="#reporte"><div><span>Errores, ideas, quejas o preguntas</span><b>Enviar un comentario o reporte</b></div></a>
  ${wa(`Hola, soy ${d.nombre}. Tengo una consulta.`)}${call()}
@@ -1637,7 +1810,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#envios'||h==='#reporte'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -1682,6 +1855,7 @@ function show(){
  if(h==='#regalos')return giftsView();
  if(h==='#cuenta')return accountView();
  if(h==='#estilo')return styleView();
+ if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
  if(h==='#novedades')return newsView();
  if(h==='#fondo')return fundView();
  if(h.startsWith('#pedido-'))return order(+h.slice(8));
