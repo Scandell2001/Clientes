@@ -570,6 +570,7 @@ const stamp=()=>{if(BG)return;if(token&&!locked)write('cliente-activo',Date.now(
 function needLock(){
  if(!token||!canLock)return false;
  const s=lockSecs();if(!s)return false;
+ try{const k=+localStorage.getItem('keep-place');if(k){if(Date.now()>=k&&Date.now()-k<90000){write('cliente-activo',Date.now());return false}}}catch(e){}
  const a=read('cliente-activo');
  return !a||Date.now()<a||Date.now()-a>s*1000;
 }
@@ -792,7 +793,7 @@ async function fotoPerfil(file){
  cv.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
  const d=cv.toDataURL('image/jpeg',.8);return d.length<=16000?d:cv.toDataURL('image/jpeg',.55);
 }
-async function forceUpdate(){if(!(await netCanUpdate()))return;try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}location.reload()}
+async function forceUpdate(){if(!(await netCanUpdate()))return;try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(n=>caches.delete(n)))}catch(e){}try{localStorage.setItem('keep-place',String(Date.now()))}catch(e){}location.reload()}
 (()=>{const b=document.getElementById('hup');let t;b.onclick=()=>{if(b.classList.contains('ask')){b.textContent='Actualizando…';forceUpdate();return}b.classList.add('ask');b.textContent='¿Actualizar?';clearTimeout(t);t=setTimeout(()=>{b.classList.remove('ask');b.textContent='↻'},3500)}})();
 const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
 const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
