@@ -230,8 +230,8 @@ body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>butto
 #tour .tdots{display:flex;gap:6px;margin-bottom:12px}
 #tour .tdots i{width:8px;height:8px;border-radius:50%;background:#d9cfae}#tour .tdots i.on{background:#b8902f;width:22px;border-radius:5px}
 #tour .tbtn{display:flex;gap:8px;align-items:center}
-#tour .tbtn button{margin:0;min-height:44px}
-#tour .tbtn .tskip{background:none;border:0;box-shadow:none;color:#6d6248;text-decoration:underline;padding:0 8px;min-width:0;width:auto}
+#tour .tbtn button{margin:0;min-height:44px;white-space:nowrap}
+#tour .tbtn .tskip{background:none;border:0;box-shadow:none;flex:none;white-space:nowrap;color:#6d6248;text-decoration:underline;padding:0 8px;min-width:0;width:auto}
 #tour .tbtn .tgo{margin-left:auto}
 @media (prefers-reduced-motion:reduce){#tour .tsp{transition:none}}
 </style>
@@ -288,6 +288,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.17',t:'Tu factura en CUP sigue la tasa de cambio del día hasta que pagas. Cuando se registra tu primer pago, queda fija con la tasa de ese momento. En cada factura verás una nota que lo explica.',to:'pedidos'},
  {v:'2026-12-17.16',t:'Nuevo tutorial guiado: la primera vez que entras, la app oscurece la pantalla y te señala cada parte (pedido, pagos, novedades y cuenta). Puedes saltarlo y repetirlo desde Cuenta → «Ver el tutorial».',to:'cuenta'},
  {v:'2026-12-17.15',t:'Al pedir puedes elegir el método de envío que prefieres (Aéreo Express, Aéreo Carga o Marítimo). La tienda te confirma el método y el precio en tu factura.',to:'nuevo'},
  {v:'2026-12-17.14',t:'Al crear tu cuenta puedes escribir el teléfono de quien te invitó (es opcional). Si entras por un enlace de invitación todo sigue igual.',to:'nuevo'},
