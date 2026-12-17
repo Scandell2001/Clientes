@@ -273,6 +273,8 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.3',t:'Nuevo: «Mis direcciones». Guarda varias direcciones de entrega, marca una principal y elige en cada pedido dónde lo quieres: la sucursal de esa provincia lo atiende.',to:'direcciones'},
+ {v:'2026-12-17.2',t:'Ahora puedes registrarte y entrar desde otros países: elige tu país y tu prefijo. Y lo que escribes en el registro, en «Mis datos» y en tu pedido ya no se pierde si minimizas la app.',to:'cuenta'},
  {v:'2026-12-17.1',t:'Nueva pantalla «Mis datos» en Cuenta para completar tu dirección con el formato nuevo (lo obligatorio dice «Falta»). Tu cumpleaños ahora queda fijo: si te equivocaste, puedes pedir un cambio. Y si cambias de número, lo pides ahí mismo.',to:'cuenta'},
  {v:'2026-12-16.7',t:'«Invita y gana» ahora tiene su propia página, bien ordenada: qué ganas (5% en facturas de pedido o de envío, delivery gratis), niveles, programa VIP y tus amigos. Tu cuenta también quedó en secciones.',to:'cuenta'},
  {v:'2026-12-16.6',t:'Nueva sección «Privacidad y términos»: explicada paso a paso, con cómo pagas, tus premios y tus datos. Cuando cambie algo, te mostraremos solo lo nuevo.',to:'cuenta'},
@@ -1042,8 +1044,10 @@ const FORMK='cliente-form-borrador';
 const formSave=()=>{try{const has=form.arts&&form.arts.some(a=>a.nombre||a.enlace);if(!has&&!form.nota)return write(FORMK,null);write(FORMK,{t:Date.now(),f:{...form,arts:form.arts.map(a=>({...a,foto:'',menu:false}))}})}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)formSave()});addEventListener('pagehide',formSave);
 const PAYM=['Zelle','PayPal','Efectivo USD','Efectivo CUP','Transferencia CUP'];
+const useDir=()=>addrBook().length>=2;
 /* quién atiende este pedido y cómo cobra: la sucursal fija del cliente, la elegida, la de su provincia o la tienda */
 function payWho(){
+ if(useDir()){const a=addrBook().find(x=>x.id===form.dir);return a?atiendeObj(a.provincia):null}
  if(data.sucursal&&data.sucursal.fija)return data.sucursal;
  const l=data.sucursales||[];
  if(form.suc&&form.suc!=='tienda')return l.find(x=>x.id===form.suc)||null;
@@ -1071,15 +1075,22 @@ function stepSummary(){
  return `<div class="card"><b>Revisa tu pedido</b>${list.map(a=>`<div class="line"><span>${esc(a.cantidad||'1')} × ${esc(a.nombre)}</span><small>${esc(a.tienda==='Otra'&&a.otra?a.otra:a.tienda)}${specText(a)?' · '+esc(specText(a)):''}</small></div>`).join('')}
  <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
 }
+function dirBlock(){
+ const l=addrBook();if(!l.find(x=>x.id===form.dir))form.dir=addrPrincipal();
+ const a=l.find(x=>x.id===form.dir);form.prov=a?a.provincia:form.prov;
+ return `<label for="dirsel">¿Dónde te lo entregamos?</label><select id="dirsel">${l.map(x=>`<option value="${esc(x.id)}" ${x.id===form.dir?'selected':''}>${esc(x.etiqueta)} · ${esc(x.municipio||x.provincia)}</option>`).join('')}</select>
+ <small class="muted" id="dirq">${dirQ()}</small> <a href="#direcciones" class="muted">Administrar mis direcciones</a>`;
+}
+function dirQ(){const a=addrBook().find(x=>x.id===form.dir);if(!a)return '';const q=quienAtiende(a.provincia);return q?`${esc(addrTxt(a))}<br>Lo atiende: <b>${esc(q)}</b>.`:'Todavía no tenemos servicio en esa provincia.'}
 function newForm(){
  if(data.bloqueo){app.innerHTML='<h2>Hacer un pedido</h2>'+blkHTML(data.bloqueo,data.telefono);return}
  const arts=form.arts;
  arts.forEach(a=>{if(!a.spq&&specText(a))a.spq='si'});
- if(form.prov&&!provList().includes(form.prov))form.prov='';
+ if(!useDir()&&form.prov&&!provList().includes(form.prov))form.prov='';
  app.innerHTML=`<h2>Hacer un pedido</h2>
  <p class="muted">Cuéntanos qué quieres. No se compra nada hasta que lo aprobemos.</p>
  <div id="f-sol"><ol class="stepper" aria-label="Pasos del pedido">${['Artículos','Pago','Enviar'].map((t,i)=>`<li class="${i+1===form.step?'on':i+1<form.step?'done':''}"${i+1===form.step?' aria-current="step"':''}><span>${i+1<form.step?'✓':i+1}</span>${t}</li>`).join('')}</ol>
- <div class="stp" data-s="1"${form.step===1?'':' hidden'}>${data.sucursal&&data.sucursal.fija?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${provList().map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>${provSoon().length?`<small class="muted">Próximamente: ${provSoon().map(esc).join(', ')}.</small>`:''}${(data.sucursales||[]).length?`<label for="sucp">¿Por dónde quieres hacer este pedido?</label><select id="sucp"><option value="">Automático, según mi provincia</option>${data.sucursales.map(x=>`<option value="${esc(x.id)}" ${x.id===form.suc?'selected':''}>${esc(x.nombre)}</option>`).join('')}<option value="tienda" ${form.suc==='tienda'?'selected':''}>Directo con la tienda</option></select><small class="muted">Si eliges una sucursal, tus próximos pedidos seguirán pasando por ella.</small>`:''}`}
+ <div class="stp" data-s="1"${form.step===1?'':' hidden'}>${useDir()?dirBlock():data.sucursal&&data.sucursal.fija?`<div class="note" style="margin-bottom:10px">Tu pedido pasa primero por <b>${esc(data.sucursal.nombre)}</b>.</div>`:`<label for="prov">¿En qué provincia estás?</label><select id="prov"><option value="">Elige tu provincia</option>${provList().map(p=>`<option ${p===form.prov?'selected':''}>${p}</option>`).join('')}</select>${provSoon().length?`<small class="muted">Próximamente: ${provSoon().map(esc).join(', ')}.</small>`:''}${(data.sucursales||[]).length?`<label for="sucp">¿Por dónde quieres hacer este pedido?</label><select id="sucp"><option value="">Automático, según mi provincia</option>${data.sucursales.map(x=>`<option value="${esc(x.id)}" ${x.id===form.suc?'selected':''}>${esc(x.nombre)}</option>`).join('')}<option value="tienda" ${form.suc==='tienda'?'selected':''}>Directo con la tienda</option></select><small class="muted">Si eliges una sucursal, tus próximos pedidos seguirán pasando por ella.</small>`:''}`}
  ${arts.map((a,i)=>`<div class="card art"><h4>Artículo ${i+1}</h4>${arts.length>1?`<button class="rm" data-rm="${i}">Quitar</button>`:''}
   <label for="nm${i}">Nombre del artículo</label><input id="nm${i}" data-f="nombre" data-i="${i}" maxlength="120" autocomplete="off" placeholder="Ej.: Zapatillas deportivas" value="${esc(a.nombre)}">
   <label for="en${i}">Enlace del artículo</label><input id="en${i}" data-f="enlace" data-i="${i}" maxlength="600" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(a.enlace)}">
@@ -1122,6 +1133,7 @@ function newForm(){
  app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.sx.split(':');arts[+i].specs.splice(+j,1);newForm()});
  app.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{const a=arts[+b.dataset.menu];a.menu=!a.menu;newForm()});
  app.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.pick.split(':');const a=arts[+i];a.specs.push({k,v:''});a.menu=false;newForm();const l=document.querySelectorAll('.art')[+i].querySelectorAll('[data-sp]');l[l.length-1].focus()});
+ if($('#dirsel'))$('#dirsel').onchange=e=>{form.dir=e.target.value;const a=addrBook().find(x=>x.id===form.dir);form.prov=a?a.provincia:form.prov;$('#dirq').innerHTML=dirQ();$('#payinfo').innerHTML=payInfoHtml()};
  if($('#prov'))$('#prov').onchange=e=>{form.prov=e.target.value;provSet(form.prov);$('#payinfo').innerHTML=payInfoHtml()};
  if($('#sucp'))$('#sucp').onchange=e=>{form.suc=e.target.value;$('#payinfo').innerHTML=payInfoHtml()};
  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{arts.splice(+b.dataset.rm,1);newForm()});
@@ -1138,7 +1150,7 @@ function newForm(){
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   if(!list.length)return say('Escribe el nombre de al menos un artículo.');
   if(list.some(a=>!a.nombre.trim()))return say('Ponle nombre a cada artículo para que sepamos qué es.');
-  if(!(data.sucursal&&data.sucursal.fija)&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
+  if(!useDir()&&!(data.sucursal&&data.sucursal.fija)&&!form.prov){$('#prov').focus();return say('Elige tu provincia para saber quién atiende tu pedido.')}
   const q0=list.find(a=>!a.spq),q1=list.find(a=>a.spq==='si'&&!specText(a)),qa=q0||q1;
   if(qa){const k=arts.indexOf(qa);document.querySelectorAll('.art')[k].scrollIntoView({block:'center',behavior:'smooth'});return say(q0?`Responde si el artículo ${k+1} tiene especificaciones (Sí o No).`:`Escribe las especificaciones del artículo ${k+1} o marca "No".`)}
   return true;
@@ -1156,7 +1168,7 @@ if($('#send'))$('#send').onclick=async()=>{
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||'',direccion:useDir()?form.dir:''});
    form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};write(FORMK,null);
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
@@ -1179,7 +1191,7 @@ function solView(){
  const todas=(data.solicitudes||[]).filter(x=>x.archivada||!x.borrarEn||Date.parse(x.borrarEn)>Date.now()),nArch=todas.filter(x=>x.archivada).length,list=todas.filter(x=>!!x.archivada===solVerArch);
  const card=x=>{
   const [t,c]=SOL[x.estado]||[x.estado,''];
-  const who=x.etapa==='sucursal'?(data.sucursal?data.sucursal.nombre:'tu sucursal'):'la tienda';
+  const who=x.etapa==='sucursal'?(x.destinoNombre||(data.sucursal?data.sucursal.nombre:'tu sucursal')):'la tienda';
   const open=solOpen.has(x.id),fin=x.estado!=='pendiente';
   const steps=[['Enviada',1],['Revisión',x.estado==='pendiente'?2:1],[fin?t:'Respuesta',fin?1:0]];
   return `<div class="card sol"><div class="solh"><div class="solbadge">${x.n}</div><div class="solt"><b>${esc(x.destinoNombre||(x.etapa==='sucursal'&&data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre)||'Scandell\'s Store'))}</b><small>${x.n===1?'1 artículo':x.n+' artículos'} · ${fdate(x.fecha)}</small></div><span class="chip ${c}">${esc(t)}</span></div>
@@ -1189,7 +1201,7 @@ function solView(){
   ${x.borrarEn&&!x.archivada?`<p class="note">🕒 Este estado se eliminará automáticamente ${esc(cuando(x.borrarEn))}, porque se eliminó la factura de este pedido. ¿Quieres conservarlo?</p><button data-a="${esc(x.id)}" data-v="archivar" class="keep">Archivar para conservarlo</button>`:''}
   ${x.motivo?`<p class="note" style="margin:8px 0 0">${esc(x.motivo)}</p>`:''}
   <button class="det" data-d="${esc(x.id)}" aria-expanded="${open}">${open?'Ocultar detalles':'Detalles'}</button>
-  ${open?`<div class="detl">${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${(x.metodos||[]).length?`<p class="muted" style="margin:8px 0 0">Pago: ${x.metodos.map(esc).join(', ')}</p>`:''}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
+  ${open?`<div class="detl">${x.entrega?`<div class="note" style="margin:0 0 8px"><b>📍 Entregar en: ${esc(x.entrega.etiqueta||'')}</b><br>${esc(x.entrega.receptor?x.entrega.receptor+' · ':'')}${esc(x.entrega.direccion||'')}</div>`:''}${(x.articulos?byStore(x.articulos):[]).map(([st,l])=>`<h5>${esc(st)}</h5>${l.map(a=>`<div class="rq"><b>${a.cantidad}×</b><div>${a.nombre?`<strong>${esc(a.nombre)}</strong>`:''}${a.detalle?`<span class="sp">${esc(a.detalle)}</span>`:a.nombre?'':'Sin detalles'}${a.foto?' <span class="tagapp">Con foto</span>':''}${/^https?:\/\//i.test(a.enlace)?`<a href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">Ver enlace</a>`:''}</div></div>`).join('')}`).join('')||`<small>${esc(x.resumen||'')}</small>`}${(x.metodos||[]).length?`<p class="muted" style="margin:8px 0 0">Pago: ${x.metodos.map(esc).join(', ')}</p>`:''}${x.nota?`<p class="note" style="margin:8px 0 0">${esc(x.nota)}</p>`:''}</div>`:''}
   <div class="acts">${x.estado==='pendiente'?`<button class="dg" data-c="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Cancelar</span></button>`:`<button class="dg" data-b="${esc(x.id)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>Borrar</span></button>`}
   <button data-a="${esc(x.id)}" data-v="${x.archivada?'sacar':'archivar'}">${x.archivada?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Sacar del archivo</span>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archivar</span>'}</button></div></div>`;
  };
@@ -1429,6 +1441,68 @@ const PERF_REQ=['provincia','municipio','reparto','calle','entre','numero'];
 const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:p.provincia||data.provincia||'',municipio:p.municipio||'',reparto:p.reparto||'',calle:p.calle||'',entre:p.entre||'',numero:p.numero||'',cp:p.cp||'',correo:p.correo||''}};
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
+/* agenda de direcciones: la dirección que eliges en cada pedido decide quién lo atiende */
+const DIRK=8;
+function addrBook(){
+ const p=(data&&data.perfil)||{},out=[];
+ if(p.provincia&&p.calle)out.push({id:'perfil',etiqueta:'Mi dirección',receptor:'',telefono:'',provincia:p.provincia,municipio:p.municipio||'',reparto:p.reparto||'',calle:p.calle,entre:p.entre||'',numero:p.numero||'',cp:p.cp||'',nota:'',base:true});
+ (p.direcciones||[]).forEach(d=>out.push(d));
+ return out;
+}
+const addrPrincipal=()=>{const l=addrBook(),id=(data.perfil||{}).dirPrincipal||'perfil';return (l.find(x=>x.id===id)||l[0]||{}).id||''};
+const addrTxt=d=>[d.calle&&'Calle '+String(d.calle).replace(/^calle\s+/i,''),d.numero&&'#'+d.numero,d.entre&&'entre '+String(d.entre).replace(/^entre\s+/i,''),d.reparto,d.municipio,d.provincia].filter(Boolean).join(', ');
+/* quién atiende una provincia: tu sucursal si la cubre, otra que la cubra, o la tienda */
+function atiendeObj(prov){
+ const l=data.sucursalesDir||[],cubre=x=>(x.provincias||[]).includes(prov);
+ const mia=data.sucursal&&data.sucursal.fija?l.find(x=>x.id===data.sucursal.id):null;
+ if(mia&&cubre(mia))return mia;
+ return l.find(cubre)||null;
+}
+function quienAtiende(prov){
+ const o=atiendeObj(prov);if(o)return o.nombre;
+ const pr=data.provincias&&data.provincias.propias;if(pr&&pr.includes(prov))return (data.tienda&&data.tienda.nombre)||'la tienda';
+ return '';
+}
+let DF=null;
+function dirView(){
+ const lista=addrBook(),pr=addrPrincipal(),extra=lista.filter(x=>!x.base);
+ if(DF){
+  const v=DF,provs=provList(),muns=CUBA[v.provincia]||null,fi=(k,lab,ph,ex='')=>`<label for="df_${k}">${lab}</label><input id="df_${k}" data-df="${k}" placeholder="${esc(ph)}" value="${esc(v[k]||'')}" ${ex}>`;
+  app.innerHTML=`<h2>${v.id?'Editar dirección':'Nueva dirección'}</h2><p class="muted">Cada dirección dice quién recibe y dónde. Según la provincia, la atiende la sucursal que corresponda.</p>
+  <form id="df" novalidate>${fi('etiqueta','Nombre de la dirección','Ej: Casa de mamá','maxlength="30"')}${fi('receptor','Quién recibe (nombre y apellidos)','Ej: María Pérez','maxlength="80"')}${fi('telefono','Teléfono de quien recibe','Ej: 5X XXX XXXX','type="tel" maxlength="16"')}
+  <label for="df_provincia">Provincia</label><select id="df_provincia" data-df="provincia"><option value="">Elige la provincia</option>${provs.map(x=>`<option ${v.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  <label for="df_municipio">Municipio</label>${muns?`<select id="df_municipio" data-df="municipio"><option value="">Elige el municipio</option>${muns.map(x=>`<option ${v.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="df_municipio" data-df="municipio" value="${esc(v.municipio||'')}" maxlength="60">`}
+  ${fi('reparto','Reparto o barrio','Ej: Reparto Lenin','maxlength="60"')}${fi('calle','Calle','Ej: Calle Maceo','maxlength="80"')}${fi('entre','Entre qué calles (o esquina)','Ej: entre 5ta y 6ta','maxlength="120"')}${fi('numero','Número','Ej: 123, o 45-B','maxlength="20"')}${fi('cp','Código postal (opcional)','Ej: 80100','inputmode="numeric" maxlength="10"')}${fi('nota','Referencia (opcional)','Ej: portón verde','maxlength="160"')}
+  ${v.provincia?`<p class="note">Esta dirección la atiende: <b>${esc(quienAtiende(v.provincia)||'todavía no tenemos servicio ahí')}</b>.</p>`:''}
+  <div class="actions" style="margin-top:12px"><button type="button" id="dfx">Cancelar</button><button class="pri" id="dfs">Guardar dirección</button></div></form>`;
+  const rd=()=>app.querySelectorAll('[data-df]').forEach(e=>{DF[e.dataset.df]=e.value.trim?e.value.trim():e.value});
+  $('#df_provincia').onchange=()=>{rd();DF.municipio='';dirView()};
+  if($('#df_municipio').tagName==='SELECT')$('#df_municipio').onchange=rd;
+  $('#dfx').onclick=()=>{DF=null;dirView()};
+  $('#df').onsubmit=async e=>{e.preventDefault();rd();
+   const m=[['etiqueta','Ponle un nombre a la dirección.'],['receptor','Escribe quién recibe.'],['provincia','Elige la provincia.'],['municipio','Elige el municipio.'],['calle','Escribe la calle.'],['numero','Escribe el número.']];
+   for(const [k,t] of m)if(!DF[k])return say(t);
+   const nueva={...DF};delete nueva.base;const base=extra.filter(x=>x.id!==nueva.id);
+   if(!nueva.id)nueva.id='d'+Math.random().toString(36).slice(2,8);
+   if(base.length+1>DIRK)return say('Puedes guardar hasta '+DIRK+' direcciones.');
+   await dirSave([...base,nueva],pr);
+  };
+  return;
+ }
+ app.innerHTML=`<h2>Mis direcciones</h2><p class="muted">Guarda dónde quieres recibir tus pedidos. Al hacer un pedido eliges una, y la atiende la sucursal de esa provincia.</p>
+ ${lista.map(d=>{const at=quienAtiende(d.provincia);return `<div class="card"><b>${esc(d.etiqueta)}</b>${d.id===pr?' <span class="chip">Principal</span>':''}<small style="display:block">${esc(d.receptor?d.receptor+' · ':'')}${esc(addrTxt(d))}</small><small style="display:block">${at?'La atiende: '+esc(at):'Todavía sin servicio en esta provincia'}</small>
+  <div class="actions" style="margin-top:8px">${d.id!==pr?`<button data-dp="${esc(d.id)}">Hacer principal</button>`:''}${d.base?`<a class="btn" href="#mis-datos">Editar</a>`:`<button data-de="${esc(d.id)}">Editar</button><button data-dx="${esc(d.id)}">Quitar</button>`}</div></div>`}).join('')||emptyBox('📍','Aún no tienes direcciones.','Completa «Mis datos» o añade una.',0,'')}
+ ${extra.length<DIRK-0?'<button class="pri wide" id="dadd">+ Añadir dirección</button>':''}
+ <small class="muted" style="display:block;margin:10px 0">Si cambias la dirección de un pedido que ya está en camino, avísanos por «Cuenta» y la tienda lo confirma.</small>
+ <a class="btn" href="#cuenta">Volver a mi cuenta</a>`;
+ $('#dadd')&&($('#dadd').onclick=()=>{DF={provincia:'',municipio:''};dirView()});
+ app.querySelectorAll('[data-de]').forEach(b=>b.onclick=()=>{DF={...extra.find(x=>x.id===b.dataset.de)};dirView()});
+ app.querySelectorAll('[data-dx]').forEach(b=>b.onclick=async()=>{await dirSave(extra.filter(x=>x.id!==b.dataset.dx),pr===b.dataset.dx?'perfil':pr)});
+ app.querySelectorAll('[data-dp]').forEach(b=>b.onclick=async()=>{await dirSave(extra,b.dataset.dp)});
+}
+async function dirSave(lista,principal){
+ try{const r=await api('/api/direcciones',{direcciones:lista,principal});data.perfil=r.perfil;write('cliente-datos',data);DF=null;say('Listo, tus direcciones quedaron guardadas.');dirView()}catch(e){say(e.message)}
+}
 function datosView(){
  const v=perfVals(),falta=new Set(perfFaltan()),provs=[...new Set([...provList(),...(v.provincia?[v.provincia]:[])])],muns=CUBA[v.provincia]||null;
  const tag=(k,req)=>req?(falta.has(k)?'<span class="chip" style="margin-left:8px;color:#b3261e;background:#fdecea">Falta</span>':''):'<span class="muted" style="font-size:12px;margin-left:8px">Opcional</span>';
@@ -1466,6 +1540,7 @@ function accountView(){
  app.innerHTML=`<h2>Mi cuenta</h2>
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
+ <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
  <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
  ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
@@ -1866,7 +1941,7 @@ function newsView(){
  let mig=false;for(const n of news)if(n.r&&!n.a){readNews(n);mig=true}if(mig)saveNews();
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch).sort((a,b)=>(Date.parse(b.d)||0)-(Date.parse(a.d)||0)),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
-  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
+  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='direcciones'?'#direcciones':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b>${n.m?`<span class="msgb">${esc(n.m)}</span>`:''}<small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}<div class="nb">${!n.r&&!n.a?'<button class="ok" data-ok>Marcar como leída</button>':''}<button class="ok dl" data-del>Eliminar</button></div></div></div>`;
  };
@@ -1960,7 +2035,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#mis-datos'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#mis-datos'||h==='#direcciones'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -2005,6 +2080,7 @@ function show0(){
  if(h==='#regalos')return giftsView();
  if(h==='#cuenta')return accountView();
  if(h==='#mis-datos')return datosView();
+ if(h==='#direcciones')return dirView();
  if(h==='#estilo')return styleView();
  if(h==='#referidos')return refView();
  if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
