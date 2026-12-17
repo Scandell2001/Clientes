@@ -273,6 +273,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.5',t:'Premios de «Invita y gana»: bono de 5 % por cada amigo, niveles de descuento y la invitación al programa VIP. Míralos en tu cuenta.',to:'cuenta'},
  {v:'2026-12-16.4',t:'Nuevo: «Invita y gana» en tu cuenta. Comparte tu enlace con amigos; cuando reciban su acceso aparecerán ahí.',to:'cuenta'},
  {v:'2026-12-16.3',t:'Cuando la tienda te pida una aclaración sobre una factura, la verás dentro de ese pedido y podrás responder ahí mismo, sin salir de la app.',to:'pedidos'},
  {v:'2026-12-16.2',t:'Al añadir una especificación ahora hay un botón verde con un «+», y puedes editarla o quitarla cuando quieras. Además, la app se desliza con más fluidez al hacer scroll rápido.',to:'nuevo'},
@@ -702,7 +703,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.5 (beta)';
+const APP_VER='0.10.6 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -1122,7 +1123,12 @@ function refBox(){
  const nombre=(data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda';
  const txt=`¡Hola! Te invito a ${nombre}: compras en tiendas online y te las llevamos a Cuba. Pide tu acceso con mi enlace: ${refLink()}`;
  const ls=refInfo.invitados||[];
- return `<div class="card" id="refbox"><b>Invita y gana</b><small>Comparte tu enlace personal. Cuando tu amigo reciba su acceso aparecerá aquí.</small>
+ const r=(data.datos&&data.datos.ref)||{};
+ const perks=((data.datos&&data.datos.vip&&data.datos.vip.ventajas)||[]);
+ const prem=`${r.bienvenida?`<div class="note"><b>🎁 Tu regalo de bienvenida:</b> 10 % de descuento en tu primer pedido, o 5 % en el pedido y 5 % en el envío con delivery gratis. Elígelo con la tienda al hacer tu pedido.</div>`:''}
+ ${r.vipInvita?`<div class="note"><b>⭐ Te invitamos al programa VIP</b><br>Con ${r.activos} amigos activos ya puedes ser Cliente VIP: tarifas y atención especiales para ti.${perks.length?'<br>'+perks.map(x=>'• '+esc(x)).join('<br>'):''}<br><a class="btn gold" style="margin-top:8px" href="https://api.whatsapp.com/send?phone=${String(shopPhone()||'').replace(/\D/g,'')}&text=${encodeURIComponent('Hola, quiero unirme al programa de Clientes VIP.')}" target="_blank" rel="noopener noreferrer">Quiero ser VIP</a></div>`:''}
+ <small>Por cada amigo que haga su primer pedido ganas un bono de 5 % (hasta 10 guardados; usas uno por factura). ${r.bonos?`<b>Tienes ${r.bonos} ${r.bonos===1?'bono':'bonos'} disponible${r.bonos===1?'':'s'}.</b>`:''} Con 5 amigos activos (compran cada mes) te invitamos al programa VIP; con 10 tienes 5 % y con 15 o más, 10 % mientras se mantengan. Llevas ${r.activos||0} ${(r.activos||0)===1?'amigo activo':'amigos activos'}${r.nivel?' · tu descuento ahora: '+r.nivel+' %':''}.</small>`;
+ return `<div class="card" id="refbox"><b>Invita y gana</b><small>Comparte tu enlace personal. Cuando tu amigo reciba su acceso aparecerá aquí.</small>${prem}
  <a class="btn gold" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Invitar por WhatsApp</a>
  <button type="button" id="refcp">Copiar mi enlace</button>
  ${ls.length?`<h4 style="margin:14px 0 4px">Tus invitados (${ls.length})</h4>${ls.map(x=>`<div class="row"><div>${esc(x.nombre||'Amigo')}<small>${esc(x.estado)}</small></div></div>`).join('')}`:'<small>Todavía no tienes invitados.</small>'}</div>`;
