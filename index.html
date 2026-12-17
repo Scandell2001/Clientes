@@ -273,8 +273,9 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-16.7',t:'«Invita y gana» ahora tiene su propia página, bien ordenada: qué ganas (5% en facturas de pedido o de envío, delivery gratis), niveles, programa VIP y tus amigos. Tu cuenta también quedó en secciones.',to:'cuenta'},
  {v:'2026-12-16.6',t:'Nueva sección «Privacidad y términos»: explicada paso a paso, con cómo pagas, tus premios y tus datos. Cuando cambie algo, te mostraremos solo lo nuevo.',to:'cuenta'},
- {v:'2026-12-16.5',t:'Premios de «Invita y gana»: bono de 5 % por cada amigo, niveles de descuento y la invitación al programa VIP. Míralos en tu cuenta.',to:'cuenta'},
+ {v:'2026-12-16.5',t:'Premios de «Invita y gana»: bono de 5% por cada amigo, niveles de descuento y la invitación al programa VIP. Míralos en tu cuenta.',to:'cuenta'},
  {v:'2026-12-16.4',t:'Nuevo: «Invita y gana» en tu cuenta. Comparte tu enlace con amigos; cuando reciban su acceso aparecerán ahí.',to:'cuenta'},
  {v:'2026-12-16.3',t:'Cuando la tienda te pida una aclaración sobre una factura, la verás dentro de ese pedido y podrás responder ahí mismo, sin salir de la app.',to:'pedidos'},
  {v:'2026-12-16.2',t:'Al añadir una especificación ahora hay un botón verde con un «+», y puedes editarla o quitarla cuando quieras. Además, la app se desliza con más fluidez al hacer scroll rápido.',to:'nuevo'},
@@ -668,9 +669,9 @@ const TERMS=[
 <li>Si algo no está claro, te enviamos una <b>aclaración</b> y la respondes desde la app.</li>
 <li>Si hay una demora o un problema, lo ves en tu pedido y puedes escribirnos. Cuando corresponde, te ofrecemos una compensación.</li>
 <li>Para cualquier duda tienes «Enviar un comentario o reporte» en tu cuenta.</li></ul>`},
-{id:'premios',e:'🎁',t:'Premios y referidos',v:'2026-12-16',s:'Te recompensamos por traer amigos y por comprar',h:`<ul><li><b>Bienvenida:</b> si llegas con el enlace de un amigo, tienes 10 % en tu primer pedido, o 5 % en el pedido y 5 % en el envío con delivery gratis.</li>
-<li><b>Bono de 5 %</b> por cada amigo que invitas y paga su primera factura. Puedes guardar hasta 10 y usas uno por factura.</li>
-<li><b>Con 5 amigos activos</b> te invitamos al programa VIP. Con <b>10</b> tienes 5 % y con <b>15 o más</b>, 10 %, mientras sigan activos (una compra pagada en el último mes).</li>
+{id:'premios',e:'🎁',t:'Premios y referidos',v:'2026-12-16',s:'Te recompensamos por traer amigos y por comprar',h:`<ul><li><b>Bienvenida:</b> si llegas con el enlace de un amigo, tienes 10% en tu primer pedido, o 5% en el pedido y 5% en el envío con delivery gratis.</li>
+<li><b>Bono de 5%</b> por cada amigo que invitas y paga su primera factura. Puedes guardar hasta 10 y usas uno por factura.</li>
+<li><b>Con 5 amigos activos</b> te invitamos al programa VIP. Con <b>10</b> tienes 5% y con <b>15 o más</b>, 10%, mientras sigan activos (una compra pagada en el último mes).</li>
 <li>Solo se aplica <b>un premio por factura</b> (el mayor). Los premios pueden cambiar con aviso, y los registros falsos o repetidos los anulan.</li></ul>`},
 {id:'derechos',e:'🙋',t:'Tus derechos y cambios',v:'2026-12-16',s:'Tú mandas sobre tus datos',h:`<p>Puedes pedirnos que <b>corrijamos o borremos</b> tus datos y tu cuenta, escribiendo a la tienda desde la app. Al borrarla, conservamos solo lo necesario de las facturas ya emitidas.</p>
 <p>Cuando cambiemos algo aquí, te avisamos y te mostramos <b>solo lo nuevo</b>. Podrás aceptarlo o decirnos por qué no estás de acuerdo.</p>`}];
@@ -875,7 +876,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.7 (beta)';
+const APP_VER='0.10.8 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -982,7 +983,7 @@ function payWho(){
 }
 function payInfoHtml(){
  const w=payWho(),sel=form.pay.length?form.pay:PAYM,nm=w?w.nombre:((data.tienda&&data.tienda.nombre)||'la tienda');
- const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m),tp=Number(data.tienda&&data.tienda.transferPct)||0;return p?p.nota:(!w&&m==='Transferencia CUP'&&tp>0?'Cargo extra de '+String(tp).replace('.',',')+' %':'Sin cargos adicionales')};
+ const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m),tp=Number(data.tienda&&data.tienda.transferPct)||0;return p?p.nota:(!w&&m==='Transferencia CUP'&&tp>0?'Cargo extra de '+String(tp).replace('.',',')+'%':'Sin cargos adicionales')};
  return `<small><b>Información de pago de ${esc(nm)}</b></small>`+sel.map(m=>`<div class="row"><div>${esc(m)}</div><small>${esc(nota(m))}</small></div>`).join('');
 }
 async function shrink(file){
@@ -1290,22 +1291,57 @@ function inviteLink(){
 let refInfo=null;
 function refLink(){return location.origin+location.pathname+'?ref='+encodeURIComponent((refInfo&&refInfo.codigo)||'')}
 async function refLoad(){try{refInfo=await api('/api/referido/mio',{});const b=document.getElementById('refbox');if(b)b.outerHTML=refBox()}catch(e){}}
+/* tarjeta pequeña en Cuenta: resumen y accesos; el detalle está en la página «Invita y gana» (#referidos) */
 function refBox(){
  if(!refInfo)return `<div class="card" id="refbox"><b>Invita y gana</b><small>Cargando tu enlace…</small></div>`;
- const nombre=(data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda';
- const txt=`¡Hola! Te invito a ${nombre}: compras en tiendas online y te las llevamos a Cuba. Pide tu acceso con mi enlace: ${refLink()}`;
- const ls=refInfo.invitados||[];
- const r=(data.datos&&data.datos.ref)||{};
- const perks=((data.datos&&data.datos.vip&&data.datos.vip.ventajas)||[]);
- const prem=`${r.bienvenida?`<div class="note"><b>🎁 Tu regalo de bienvenida:</b> 10 % de descuento en tu primer pedido, o 5 % en el pedido y 5 % en el envío con delivery gratis. Elígelo con la tienda al hacer tu pedido.</div>`:''}
- ${r.vipInvita?`<div class="note"><b>⭐ Te invitamos al programa VIP</b><br>Con ${r.activos} amigos activos ya puedes ser Cliente VIP: tarifas y atención especiales para ti.${perks.length?'<br>'+perks.map(x=>'• '+esc(x)).join('<br>'):''}<br><a class="btn gold" style="margin-top:8px" href="https://api.whatsapp.com/send?phone=${String(shopPhone()||'').replace(/\D/g,'')}&text=${encodeURIComponent('Hola, quiero unirme al programa de Clientes VIP.')}" target="_blank" rel="noopener noreferrer">Quiero ser VIP</a></div>`:''}
- <small>Por cada amigo que haga su primer pedido ganas un bono de 5 % (hasta 10 guardados; usas uno por factura). ${r.bonos?`<b>Tienes ${r.bonos} ${r.bonos===1?'bono':'bonos'} disponible${r.bonos===1?'':'s'}.</b>`:''} Con 5 amigos activos (compran cada mes) te invitamos al programa VIP; con 10 tienes 5 % y con 15 o más, 10 % mientras se mantengan. Llevas ${r.activos||0} ${(r.activos||0)===1?'amigo activo':'amigos activos'}${r.nivel?' · tu descuento ahora: '+r.nivel+' %':''}.</small>`;
- return `<div class="card" id="refbox"><b>Invita y gana</b><small>Comparte tu enlace personal. Cuando tu amigo reciba su acceso aparecerá aquí.</small>${prem}
- <a class="btn gold" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Invitar por WhatsApp</a>
- <button type="button" id="refcp">Copiar mi enlace</button>
- ${ls.length?`<h4 style="margin:14px 0 4px">Tus invitados (${ls.length})</h4>${ls.map(x=>`<div class="row"><div>${esc(x.nombre||'Amigo')}<small>${esc(x.estado)}</small></div></div>`).join('')}`:'<small>Todavía no tienes invitados.</small>'}</div>`;
+ const r=(data.datos&&data.datos.ref)||{},n=(refInfo.invitados||[]).length;
+ return `<div class="card" id="refbox"><b>🎁 Invita y gana</b><small>${n?`${n} ${n===1?'amigo invitado':'amigos invitados'} · ${r.activos||0} activos${r.bonos?` · ${r.bonos} ${r.bonos===1?'bono':'bonos'} para usar`:''}`:'Todavía no tienes invitados.'}</small>
+ <a class="btn gold" href="#referidos" style="margin-top:10px">Ver mis premios y niveles</a></div>`;
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('#refcp');if(!b)return;try{await navigator.clipboard.writeText(refLink());say('Enlace copiado.')}catch(er){say(refLink())}});
+function refView(){
+ const nombre=(data.sucursal?data.sucursal.nombre:(data.tienda&&data.tienda.nombre))||'nuestra tienda';
+ if(!refInfo){app.innerHTML=`<h2>Invita y gana</h2><p class="muted">Cargando tu enlace…</p>`;refLoad().then(()=>{if(location.hash==='#referidos')refView()});return}
+ const txt=`¡Hola! Te invito a ${nombre}: compras en tiendas online y te las llevamos a Cuba. Pide tu acceso con mi enlace: ${refLink()}`;
+ const ls=refInfo.invitados||[],r=(data.datos&&data.datos.ref)||{},am=r.amigos||[];
+ const act=r.activos||0,N1=10,N2=15,VIPN=5;
+ const mark=(ok)=>ok?'✅':'⬜';
+ const bar=(v,m)=>`<div class="prog" aria-hidden="true" style="max-width:none;margin:6px 0"><i style="width:${Math.min(100,Math.round(v*100/m))}%"></i></div>`;
+ const perks=r.vipVentajas||((data.datos&&data.datos.vip&&data.datos.vip.ventajas)||[]);
+ const amigos=ls.map(x=>{const m=am.find(a=>a.n===x.nombre);return {n:x.nombre||'Amigo',e:x.estado,c:m?m.c:null,a:m?m.a:null}});
+ const row=(a,b)=>`<div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><span style="flex:0 0 26px;text-align:center" aria-hidden="true">${a}</span><div style="flex:1;min-width:0">${b}</div></div>`;
+ app.innerHTML=`<h2>🎁 Invita y gana</h2>
+ <p class="muted">Cada amigo que traes te da premios, y él también gana uno de bienvenida.</p>
+ <div class="totals"><div class="card"><span>Amigos</span><b class="big">${ls.length}</b></div><div class="card"><span>Activos</span><b class="big">${act}</b></div></div>
+ <div class="totals"><div class="card"><span>Bonos para usar</span><b class="big">${r.bonos||0}</b></div><div class="card"><span>Tu descuento</span><b class="big">${r.nivel?r.nivel+'%':'—'}</b></div></div>
+ ${r.bienvenida?`<div class="note"><b>🎁 Tu regalo de bienvenida</b><br>Elige una opción en tu primer pedido:<br>• 10% de descuento en tu pedido, o<br>• 5% en tu pedido y 5% en tu envío, con delivery gratis.<br><small>Díselo a la tienda al hacer tu pedido y lo aplicamos en tu factura.</small></div>`:''}
+ <a class="btn gold" id="refwa" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener noreferrer">Invitar por WhatsApp</a>
+ <button type="button" id="refcp">Copiar mi enlace</button>
+ <div id="refpage" style="margin-top:12px">
+ <details class="card" open><summary><b>💰 Qué ganas</b></summary>
+  ${row('🙋','<b>Tu amigo:</b> 10% de descuento en su primer pedido, o 5% en el pedido y 5% en el envío con delivery gratis.')}
+  ${row('🎟️','<b>Tú: bono de 5%</b> por cada amigo que paga su primera factura.')}
+  ${row('🧾','El bono sirve en una factura de pedido o de envío, la que tú elijas. Se usa 1 solo premio por factura.')}
+  ${row('📦','Puedes guardar hasta <b>10 bonos</b>.')}
+ </details>
+ <details class="card"><summary><b>🏅 Niveles y requisitos</b></summary>
+  <small>Un amigo está <b>activo</b> si tiene una compra pagada en los últimos 30 días.</small>
+  ${row(mark(act>=VIPN),`<b>5 amigos activos:</b> te invitamos al programa VIP.${bar(act,VIPN)}<small>${act>=VIPN?'¡Lo lograste!':`Te faltan ${VIPN-act}.`}</small>`)}
+  ${row(mark(act>=N1),`<b>10 amigos activos:</b> 5% de descuento en tus facturas de pedido y de envío, mientras mantengas los 10 activos.${bar(act,N1)}<small>${act>=N1?'¡Lo lograste!':`Te faltan ${N1-act}.`}</small>`)}
+  ${row(mark(act>=N2),`<b>15 o más amigos activos:</b> 10% de descuento en tus facturas de pedido y de envío, mientras los mantengas.${bar(act,N2)}<small>${act>=N2?'¡Lo lograste!':`Te faltan ${N2-act}.`}</small>`)}
+  <small>Si te corresponden varios premios en una factura, se aplica solo el mayor.</small>
+ </details>
+ <details class="card"><summary><b>⭐ Programa VIP</b></summary>
+  <p style="margin:6px 0">${(data.datos&&data.datos.vip)?'Ya eres cliente VIP. Gracias por tu confianza.':r.vipInvita?'¡Ya puedes ser Cliente VIP! Escríbenos y te lo activamos.':'Al llegar a 5 amigos activos te invitamos a ser Cliente VIP.'}</p>
+  ${perks.length?`<b>Ventajas:</b><ul style="margin:6px 0 6px 18px">${perks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<small>La tienda te contará las ventajas cuando llegues.</small>'}
+  ${r.vipInvita&&!(data.datos&&data.datos.vip)?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${String(shopPhone()||'').replace(/\D/g,'')}&text=${encodeURIComponent('Hola, quiero unirme al programa de Clientes VIP.')}" target="_blank" rel="noopener noreferrer">Quiero ser VIP</a>`:''}
+ </details>
+ <details class="card" ${ls.length?'open':''}><summary><b>👥 Tus amigos (${ls.length})</b></summary>
+  ${amigos.length?amigos.map(x=>`<div class="row" style="margin:8px 0"><div><b>${esc(x.n)}</b><small>${esc(x.e)}${x.c!==null?` · ${x.c} ${x.c===1?'compra pagada':'compras pagadas'}`:''}</small></div>${x.a?'<span class="chip">Activo</span>':''}</div>`).join(''):'<small>Todavía no tienes invitados. Comparte tu enlace y aquí los verás.</small>'}
+ </details>
+ </div>
+ <a class="btn" href="#cuenta">Volver a mi cuenta</a>`;
+ $('#refcp').onclick=()=>navigator.clipboard.writeText(refLink()).then(()=>say('Enlace copiado.')).catch(()=>say(refLink()));
+}
 function groupBox(){
  const g=groupLink(),sc=data.sucursal;
  const main=g?`<a class="btn" href="${esc(g)}" target="_blank" rel="noopener noreferrer">Unirme al grupo de WhatsApp</a><small>Ahí te avisamos de cambios y novedades especiales.</small>`
@@ -1317,18 +1353,18 @@ function accountView(){
  const d=data.datos;
  app.innerHTML=`<h2>Mi cuenta</h2>
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
- <h3>Seguridad</h3>
+ <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
  ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
- <h3>Mi cumpleaños</h3>
- <div class="card"><small>Díselo a la tienda y te felicitamos ese día. El año es opcional.</small>
+ </details>
+ <details class="card"><summary><b>🎂 Mi cumpleaños</b></summary>
+ <div><small>Díselo a la tienda y te felicitamos ese día. El año es opcional.</small>
   <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option ${bdParse(data.cumple)&&bdParse(data.cumple).d===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
   <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}" ${bdParse(data.cumple)&&bdParse(data.cumple).m===i+1?'selected':''}>${m}</option>`).join('')}</select>
   <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año" value="${bdParse(data.cumple)&&bdParse(data.cumple).y||''}"></div>
-  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small style="display:block;margin-top:10px">Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div>
- ${avisosBox()}
- <h3>Personalización</h3>
- <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>Personalizar mi app</b></div></a>
+  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small style="display:block;margin-top:10px">Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div></details>
+ ${avisosBox()?`<details class="card"><summary><b>🔔 Avisos en el teléfono</b></summary>${avisosBox()}</details>`:''}
+ <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>🎨 Personalizar mi app</b></div></a>
  <h3>Comunidad</h3>
  ${groupBox()}${refBox()}
  <h3>Tienda</h3>
@@ -1810,7 +1846,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -1855,6 +1891,7 @@ function show(){
  if(h==='#regalos')return giftsView();
  if(h==='#cuenta')return accountView();
  if(h==='#estilo')return styleView();
+ if(h==='#referidos')return refView();
  if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
  if(h==='#novedades')return newsView();
  if(h==='#fondo')return fundView();
