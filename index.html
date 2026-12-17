@@ -651,7 +651,7 @@ const CUBA={'Pinar del Río':['Consolación del Sur','Guane','La Palma','Los Pal
 const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/; wv\)/.test(navigator.userAgent)}catch(e){return false}};
 let REG={};
 /* Privacidad y términos: cada tema lleva la versión en que cambió por última vez; así el cliente solo ve lo nuevo */
-const TERMS_V='2026-12-16';
+const TERMS_V='2026-12-17';
 const TERMS=[
 {id:'hola',e:'👋',t:'Así funciona todo',v:'2026-12-16',s:'De tu pedido a tu puerta, en 6 pasos',h:`<p>Te ayudamos a comprar en tiendas online (Amazon, Shein, Temu y más) y te lo llevamos hasta tu casa.</p>
 <ol><li><b>Pides:</b> mandas los enlaces de lo que quieres.</li><li><b>Te enviamos la factura</b> con el detalle y el total.</li><li><b>Tú decides:</b> la aceptas, pides cambios o la rechazas.</li><li><b>Pagas</b> y nos avisas desde la app.</li><li><b>Compramos y viajas con nosotros:</b> ves cada paso en «Mis pedidos».</li><li><b>Te lo llevamos</b> a la dirección que nos diste.</li></ol>`},
@@ -670,9 +670,9 @@ const TERMS=[
 <li>Si algo no está claro, te enviamos una <b>aclaración</b> y la respondes desde la app.</li>
 <li>Si hay una demora o un problema, lo ves en tu pedido y puedes escribirnos. Cuando corresponde, te ofrecemos una compensación.</li>
 <li>Para cualquier duda tienes «Enviar un comentario o reporte» en tu cuenta.</li></ul>`},
-{id:'premios',e:'🎁',t:'Premios y referidos',v:'2026-12-16',s:'Te recompensamos por traer amigos y por comprar',h:`<ul><li><b>Bienvenida:</b> si llegas con el enlace de un amigo, tienes 10% en tu primer pedido, o 5% en el pedido y 5% en el envío con delivery gratis.</li>
+{id:'premios',e:'🎁',t:'Premios y referidos',v:'2026-12-17',s:'Te recompensamos por traer amigos y por comprar',h:`<ul><li><b>Bienvenida:</b> si llegas con el enlace de un amigo, tienes 10% en tu primer pedido, o 5% en el pedido y 5% en el envío con delivery gratis.</li>
 <li><b>Bono de 5%</b> por cada amigo que invitas y paga su primera factura. Puedes guardar hasta 10 y usas uno por factura.</li>
-<li><b>Con 5 amigos activos</b> te invitamos al programa VIP. Con <b>10</b> tienes 5% y con <b>15 o más</b>, 10%, mientras sigan activos (una compra pagada en el último mes).</li>
+<li><b>Con 5 compras pagadas y 5 amigos activos</b> te invitamos al programa VIP; con <b>10 y 10</b>, VIP Pro; con <b>15 y 15</b>, Socio. Además, con <b>10 amigos activos</b> tienes 5% y con <b>15 o más</b>, 10% de descuento, mientras sigan activos (una compra pagada en el último mes).</li>
 <li>Solo se aplica <b>un premio por factura</b> (el mayor). Los premios pueden cambiar con aviso, y los registros falsos o repetidos los anulan.</li></ul>`},
 {id:'derechos',e:'🙋',t:'Tus derechos y cambios',v:'2026-12-16',s:'Tú mandas sobre tus datos',h:`<p>Puedes pedirnos que <b>corrijamos o borremos</b> tus datos y tu cuenta, escribiendo a la tienda desde la app. Al borrarla, conservamos solo lo necesario de las facturas ya emitidas.</p>
 <p>Cuando cambiemos algo aquí, te avisamos y te mostramos <b>solo lo nuevo</b>. Podrás aceptarlo o decirnos por qué no estás de acuerdo.</p>`}];
@@ -1065,12 +1065,14 @@ function newForm(){
  <div class="stp" data-s="3"${form.step===3?'':' hidden'}>
  ${form.step===3?stepSummary():''}
  <label for="nota">Algo más que quieras decirnos (opcional)</label><textarea id="nota" rows="2" maxlength="600">${esc(form.nota)}</textarea>
+ <label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="pdet" ${form.pesoDet?'checked':''}><span>Quiero que me detallen el peso de cada artículo en la factura de envío<small style="display:block">Si no la marcas, verás el peso total de tu paquete.</small></span></label>
  </div>
  <div class="stepbar">${form.step>1?'<button type="button" id="bk">Atrás</button>':'<a class="btn" href="#pedidos">Cancelar</a>'}${form.step<3?'<button class="pri" type="button" id="nx">Siguiente</button>':'<button class="pri" type="button" id="send">Enviar solicitud</button>'}</div></div>`;
  app.querySelectorAll('[data-f]').forEach(e=>{e.oninput=e.onchange=()=>{arts[+e.dataset.i][e.dataset.f]=e.value;if(e.dataset.f==='tienda')$('#ot'+e.dataset.i).hidden=e.value!=='Otra'}});
  app.querySelectorAll('[data-f="enlace"]').forEach(e=>{const sync=()=>{const t=guessStore(e.value),i=+e.dataset.i;if(t&&arts[i].tienda!==t){arts[i].tienda=t;const sel=$('#ti'+i);if(sel)sel.value=t;const o=$('#ot'+i);if(o)o.hidden=t!=='Otra'}};e.addEventListener('input',sync);e.addEventListener('change',sync)});
 
  $('#nota').oninput=e=>{form.nota=e.target.value};
+ $('#pdet').onchange=e=>{form.pesoDet=e.target.checked};
  app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=PAYM.filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
  app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
@@ -1115,8 +1117,8 @@ if($('#send'))$('#send').onclick=async()=>{
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
-   form={arts:[blankArt()],nota:'',prov:form.prov,suc:form.suc,pay:form.pay,step:1};
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
+   form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
    if(err.status===401){forget();show()}
@@ -1334,7 +1336,7 @@ function refView(){
  if(!refInfo){app.innerHTML=`<h2>Invita y gana</h2><p class="muted">Cargando tu enlace…</p>`;refLoad().then(()=>{if(location.hash==='#referidos')refView()});return}
  const txt=`¡Hola! Te invito a ${nombre}: compras en tiendas online y te las llevamos a Cuba. Pide tu acceso con mi enlace: ${refLink()}`;
  const ls=refInfo.invitados||[],r=(data.datos&&data.datos.ref)||{},am=r.amigos||[];
- const act=r.activos||0,N1=10,N2=15,VIPN=5;
+ const act=r.activos||0,N1=10,N2=15,VIPN=5,comp=r.compras||0;
  const mark=(ok)=>ok?'✅':'⬜';
  const bar=(v,m)=>`<div class="prog" aria-hidden="true" style="max-width:none;margin:6px 0"><i style="width:${Math.min(100,Math.round(v*100/m))}%"></i></div>`;
  const perks=r.vipVentajas||((data.datos&&data.datos.vip&&data.datos.vip.ventajas)||[]);
@@ -1356,13 +1358,17 @@ function refView(){
  </details>
  <details class="card"><summary><b>🏅 Niveles y requisitos</b></summary>
   <small>Un amigo está <b>activo</b> si tiene una compra pagada en los últimos 30 días.</small>
-  ${row(mark(act>=VIPN),`<b>5 amigos activos:</b> te invitamos al programa VIP.${bar(act,VIPN)}<small>${act>=VIPN?'¡Lo lograste!':`Te faltan ${VIPN-act}.`}</small>`)}
+  ${row(mark(comp>=5&&act>=VIPN),`<b>VIP:</b> 5 compras pagadas (de cualquier monto) y 5 amigos activos. Te invitamos al programa VIP.${bar(Math.min(comp,5)+Math.min(act,5),10)}<small>${comp>=5&&act>=VIPN?'¡Lo lograste!':`Llevas ${Math.min(comp,5)} de 5 compras y ${Math.min(act,5)} de 5 amigos activos.`}</small>`)}
+  ${row(mark(comp>=10&&act>=10),`<b>VIP Pro:</b> 10 compras pagadas y 10 amigos activos. Una tarifa todavía mejor.${bar(Math.min(comp,10)+Math.min(act,10),20)}<small>${comp>=10&&act>=10?'¡Lo lograste!':`Llevas ${Math.min(comp,10)} de 10 compras y ${Math.min(act,10)} de 10 amigos activos.`}</small>`)}
+  ${row(mark(comp>=15&&act>=15),`<b>Socio:</b> 15 compras pagadas y 15 amigos activos. Te hacemos Socio de la tienda, con beneficios especiales que te contamos al llegar.${bar(Math.min(comp,15)+Math.min(act,15),30)}<small>${comp>=15&&act>=15?'¡Lo lograste!':`Llevas ${Math.min(comp,15)} de 15 compras y ${Math.min(act,15)} de 15 amigos activos.`}</small>`)}
+  ${(r.socioVentajas||[]).length?`<details style="margin:8px 0"><summary><b>Ventajas de los Socios</b></summary><ul style="margin:6px 0 6px 18px">${r.socioVentajas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+  <small>Y por tus amigos activos también ganas descuento en tus facturas:</small>
   ${row(mark(act>=N1),`<b>10 amigos activos:</b> 5% de descuento en tus facturas de pedido y de envío, mientras mantengas los 10 activos.${bar(act,N1)}<small>${act>=N1?'¡Lo lograste!':`Te faltan ${N1-act}.`}</small>`)}
   ${row(mark(act>=N2),`<b>15 o más amigos activos:</b> 10% de descuento en tus facturas de pedido y de envío, mientras los mantengas.${bar(act,N2)}<small>${act>=N2?'¡Lo lograste!':`Te faltan ${N2-act}.`}</small>`)}
   <small>Si te corresponden varios premios en una factura, se aplica solo el mayor.</small>
  </details>
  <details class="card"><summary><b>⭐ Programa VIP</b></summary>
-  <p style="margin:6px 0">${(data.datos&&data.datos.vip)?'Ya eres cliente VIP. Gracias por tu confianza.':r.vipInvita?'¡Ya puedes ser Cliente VIP! Escríbenos y te lo activamos.':'Al llegar a 5 amigos activos te invitamos a ser Cliente VIP.'}</p>
+  <p style="margin:6px 0">${(data.datos&&data.datos.vip)?'Ya eres cliente VIP. Gracias por tu confianza.':r.vipInvita?'¡Ya puedes ser Cliente VIP! Escríbenos y te lo activamos.':'Con 5 compras pagadas y 5 amigos activos te invitamos a ser Cliente VIP. Con 10 y 10, VIP Pro; con 15 y 15, Socio.'}</p>
   ${perks.length?`<b>Ventajas:</b><ul style="margin:6px 0 6px 18px">${perks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<small>La tienda te contará las ventajas cuando llegues.</small>'}
   ${r.vipInvita&&!(data.datos&&data.datos.vip)?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${String(shopPhone()||'').replace(/\D/g,'')}&text=${encodeURIComponent('Hola, quiero unirme al programa de Clientes VIP.')}" target="_blank" rel="noopener noreferrer">Quiero ser VIP</a>`:''}
  </details>
@@ -1531,7 +1537,7 @@ const ESTADOS_AGENCIA=['En la agencia (Miami)','En camino a Cuba','Recibido en C
 function invoice(title,f){
  return `<h3>${title} ${esc(f.numero)}</h3><div class="card">${brandHead()}
  <div class="row"><span>${fdate(f.fecha)}</span>${chip(state(f))}</div><div class="sep"></div>
- ${f.lineas.map(l=>`<div class="row"><div>${esc(l.texto)}${l.detalle?`<small>${esc(l.detalle)}</small>`:''}</div><div>${esc(l.importe)}</div></div>`).join('')}
+ ${f.lineas.map(l=>`<div class="row"><div>${esc(l.texto)}${l.detalle?`<small>${esc(l.detalle)}</small>`:''}${(l.desglose||[]).map(d=>`<small>• ${esc(d.n)}: ${esc(d.w)}</small>`).join('')}</div><div>${esc(l.importe)}</div></div>`).join('')}
  ${f.articulos&&f.articulos.length?`<div class="sep"></div><b>Dónde va cada artículo</b>${f.articulos.map(a=>`<div class="row"><div>${esc(a.texto)}${a.rastreo?`<small>${esc(a.tienda?a.tienda+' · ':'')}Rastreo: ${esc(a.rastreo)}</small>`:''}</div><div>${chip(a.estado)}</div></div>`).join('')}`:''}
  <div class="sep"></div>
  ${f.cuentas.map(([a,b,c])=>`<div class="row"><div>${esc(a)}${c?`<small>${esc(c)}</small>`:''}</div><div>${esc(b)}</div></div>`).join('')}
@@ -1946,7 +1952,7 @@ function show(){
  const h=location.hash;
  if(h!==lastHash){lastHash=h;app.style.animation='none';app.offsetWidth;app.style.animation='';scrollTo(0,0)}
  drawTabs();
- $('#vipb').hidden=!(token&&data&&data.datos&&data.datos.vip);
+ $('#vipb').hidden=!(token&&data&&data.datos&&data.datos.vip);if(data&&data.datos&&data.datos.vip)$('#vipb').textContent='★ '+(data.datos.vip.nivel==='Pro'?'VIP Pro':data.datos.vip.nivel==='Socio'?'Socio':'VIP');
  if(!token||!data)return login();
  /* no borrar lo que el cliente esta escribiendo */
  if(h==='#pin')return $('#b')?undefined:pinForm();
