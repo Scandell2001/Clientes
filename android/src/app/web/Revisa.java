@@ -30,14 +30,14 @@ public class Revisa extends JobService {
       c.getSharedPreferences("avisos", 0).edit().putBoolean("on", false).putString("error", w.toString()).apply();
     } catch (Throwable y) { }
   }
-  /** Próxima revisión: entre 5 y 15 minutos, con internet; sobrevive a reinicios. */
+  /** Próxima revisión: entre 3 y 8 minutos, con internet; sobrevive a reinicios. */
   static void programar(Context c) {
     try { programar0(c); } catch (Throwable x) { falla(c, x); }
   }
   private static void programar0(Context c) {
     JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
     js.schedule(new JobInfo.Builder(TAREA, new ComponentName(c, Revisa.class))
-      .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(5 * 60000L).setOverrideDeadline(15 * 60000L).setPersisted(true).build());
+      .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(3 * 60000L).setOverrideDeadline(8 * 60000L).setPersisted(true).build());
   }
   static void asegurar(Context c) {
     try {

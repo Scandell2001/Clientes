@@ -90,7 +90,7 @@ public class Principal extends Activity {
 
   /** Funciones que la web puede llamar como Nativo.algo(). */
   final class Puente {
-    @JavascriptInterface public int version() { return 2; }
+    @JavascriptInterface public int version() { return 3; }
     /** "si": avisos activos; "permiso": los quiere pero Android no los deja; "no": apagados. */
     @JavascriptInterface public String estado() {
       if (!Revisa.activo(Principal.this)) return "no";
@@ -107,6 +107,12 @@ public class Principal extends Activity {
       getSharedPreferences("avisos", 0).edit().putString("marca_nombre", nombre.substring(0, Math.min(nombre.length(), 60))).putString("marca_color", color.matches("#[0-9a-fA-F]{6}") ? color : "").putString("marca_icono", icono.startsWith("https://") && icono.length() < 400 ? icono : "").apply();
     }
     @JavascriptInterface public String ultima() { return Revisa.resumen(Principal.this); }
+    /** La web avisa de una novedad aunque la app esté abierta: sale en la barra del teléfono si los avisos están activos. */
+    @JavascriptInterface public void aviso(String titulo, String texto) {
+      if (!Revisa.activo(Principal.this)) return;
+      if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+      Revisa.mostrar(Principal.this, "", (titulo == null ? "" : titulo) + (texto != null && !texto.isEmpty() ? "\n" + texto : ""));
+    }
     /** Muestra una notificación de prueba ahora mismo. */
     @JavascriptInterface public void probar() { Revisa.mostrar(Principal.this, "", "Prueba de aviso: si ves esto, las notificaciones funcionan ✔"); }
     /** Hace una revisión sin esperar. */
