@@ -1,6 +1,6 @@
 // Guarda la app para que abra sin internet. Los datos no pasan por aqui.
-const V='cliente-v70';
-const FILES=['./','index.html','config.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-192.webp'];
+const V='cliente-v73';
+const FILES=['./','index.html','config.js','i18n.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-192.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('cliente-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(new URL(e.request.url).searchParams.has('_net'))return;
