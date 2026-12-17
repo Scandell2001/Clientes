@@ -274,6 +274,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.12',t:'Pagos más claros: si eres de otro país ves PayPal (y Zelle si eres de EE. UU.) y puedes indicar quién pagará tu pedido en Cuba. Al avisar un pago por PayPal puedes poner el correo, el titular y si fue instantáneo o a 3 días, y si pagó otra persona. Si pagas por PayPal te recordamos que el monto que debe llegar es el de la factura completo.',to:'nuevo'},
  {v:'2026-12-17.11',t:'Mejoramos los avisos del teléfono: ahora todo lo que sale en Novedades también aparece en la barra de notificaciones de Android, incluso con la app abierta (con la APK 1.8), y la revisión con la app cerrada es más frecuente.',to:'novedades'},
  {v:'2026-12-17.10',t:'Nuevo: el panel VIP ahora se adapta a tu nivel. Si eres Socio ves tu «Panel de Socio», con tu tarifa por libra, tus ventajas y la opción de elegir entre ganar comisión por las compras de tus amigos o usar el descuento por amigos activos. También te avisamos aquí cuando subas de nivel o cambie tu tarifa.',to:'vip'},
  {v:'2026-12-17.9',t:'Nuevo: la app ahora también está en inglés. Cámbiala cuando quieras en Cuenta → Idioma. Si te registras desde otro país, te la sugerimos. / New: the app is now also available in English. Switch it any time in Account → Language.',to:'cuenta'},
@@ -1062,6 +1063,13 @@ const formSave=()=>{try{const has=form.arts&&form.arts.some(a=>a.nombre||a.enlac
 document.addEventListener('visibilitychange',()=>{if(document.hidden)formSave()});addEventListener('pagehide',formSave);
 const PAYM=['Zelle','PayPal','Efectivo USD','Efectivo CUP','Transferencia CUP'];
 const useDir=()=>addrBook().length>=2;
+/* clientes de otros países: PayPal (y Zelle solo desde EE. UU.) o que pague alguien en Cuba */
+const miPais=()=>(data&&data.perfil&&data.perfil.pais)||'CU';
+const isForeign=()=>miPais()!=='CU';
+const payChoices=()=>isForeign()?['PayPal'].concat(miPais()==='US'?['Zelle']:[]):PAYM;
+const CUBA_M=['Efectivo CUP','Transferencia CUP','Efectivo USD'];
+const cubaGet=()=>form.cuba||(form.cuba={on:false,...{nombre:'',telefono:'',metodo:'Efectivo CUP',nota:''},...(read('cliente-pagador-cuba')||{})});
+const cubaOn=()=>isForeign()&&cubaGet().on;
 /* quién atiende este pedido y cómo cobra: la sucursal fija del cliente, la elegida, la de su provincia o la tienda */
 function payWho(){
  if(useDir()){const a=addrBook().find(x=>x.id===form.dir);return a?atiendeObj(a.provincia):null}
@@ -1072,9 +1080,9 @@ function payWho(){
  return form.prov?l.find(x=>(x.provincias||[]).includes(form.prov))||null:null;
 }
 function payInfoHtml(){
- const w=payWho(),sel=form.pay.length?form.pay:PAYM,nm=w?w.nombre:((data.tienda&&data.tienda.nombre)||'la tienda');
+ const w=payWho(),sel=form.pay.length?form.pay:payChoices(),nm=w?w.nombre:((data.tienda&&data.tienda.nombre)||'la tienda');
  const nota=m=>{const p=w&&(w.pago||[]).find(x=>x.metodo===m),tp=Number(data.tienda&&data.tienda.transferPct)||0;return p?p.nota:(!w&&m==='Transferencia CUP'&&tp>0?'Cargo extra de '+String(tp).replace('.',',')+'%':'Sin cargos adicionales')};
- return `<small><b>Información de pago de ${esc(nm)}</b></small>`+sel.map(m=>`<div class="row"><div>${esc(m)}</div><small>${esc(nota(m))}</small></div>`).join('');
+ return `<small><b>Información de pago de ${esc(nm)}</b></small>`+sel.map(m=>`<div class="row"><div>${esc(m)}</div><small>${esc(nota(m))}</small></div>`).join('')+(sel.includes('PayPal')?'<p class="note" style="margin:10px 0 0">PayPal cobra una comisión por las transferencias instantáneas. El monto que debe llegar a la tienda es el de tu factura completo, así que haz tu cuenta para cubrir esa comisión. Si pagas desde tu banco y el dinero llega a los 3 días no hay comisión, pero avísanos: no compraremos hasta que el pago llegue.</p>':'');
 }
 async function shrink(file){
  const url=URL.createObjectURL(file),img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url});
@@ -1090,7 +1098,7 @@ async function shrink(file){
 function stepSummary(){
  const list=form.arts.filter(a=>a.nombre.trim()),suc=(data.sucursales||[]).find(x=>x.id===form.suc);
  return `<div class="card"><b>Revisa tu pedido</b>${list.map(a=>`<div class="line"><span>${esc(a.cantidad||'1')} × ${esc(a.nombre)}</span><small>${esc(a.tienda==='Otra'&&a.otra?a.otra:a.tienda)}${specText(a)?' · '+esc(specText(a)):''}</small></div>`).join('')}
- <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
+ <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${cubaOn()?`<small>Pagará en Cuba: ${esc(cubaGet().nombre)} · ${esc(cubaGet().metodo)}</small>`:''}${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
 }
 function dirBlock(){
  const l=addrBook();if(!l.find(x=>x.id===form.dir))form.dir=addrPrincipal();
@@ -1126,7 +1134,9 @@ function newForm(){
  <div class="stp" data-s="2"${form.step===2?'':' hidden'}>
  <h3 style="margin-top:4px">¿Cómo vas a pagar?</h3>
  <small class="muted">Marca uno o más métodos. Tu factura solo mostrará los que elijas.</small>
- <div class="paysel" role="group" aria-label="Métodos de pago">${PAYM.map(m=>`<label><input type="checkbox" data-pay="${m}" ${form.pay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>
+ <div class="paysel" role="group" aria-label="Métodos de pago">${payChoices().map(m=>`<label><input type="checkbox" data-pay="${m}" ${form.pay.includes(m)?'checked':''}>${m}</label>`).join('')}</div>
+ ${isForeign()?`<label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 0"><input type="checkbox" id="cb_on" ${cubaGet().on?'checked':''}><span>Pagará alguien en Cuba<small style="display:block">Si otra persona va a pagar tu pedido en Cuba, dinos quién es y cómo pagará. Nos ponemos de acuerdo con esa persona.</small></span></label>
+ <div id="cb_box" ${cubaGet().on?'':'hidden'}><label for="cb_n">Nombre y apellidos de quien paga</label><input id="cb_n" maxlength="80" value="${esc(cubaGet().nombre)}"><label for="cb_t">Su teléfono en Cuba</label><input id="cb_t" inputmode="tel" maxlength="14" value="${esc(cubaGet().telefono)}"><label for="cb_m">¿Cómo pagará?</label><select id="cb_m">${CUBA_M.map(m=>`<option ${m===cubaGet().metodo?'selected':''}>${m}</option>`).join('')}</select><label for="cb_x">Nota (opcional)</label><input id="cb_x" maxlength="150" value="${esc(cubaGet().nota)}"></div>`:''}
  <div class="card" id="payinfo">${payInfoHtml()}</div>
  </div>
  <div class="stp" data-s="3"${form.step===3?'':' hidden'}>
@@ -1140,7 +1150,8 @@ function newForm(){
 
  $('#nota').oninput=e=>{form.nota=e.target.value};
  $('#pdet').onchange=e=>{form.pesoDet=e.target.checked};
- app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=PAYM.filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
+ app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=payChoices().filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
+if($('#cb_on')){const cb=cubaGet(),sv=()=>{cb.on=$('#cb_on').checked;cb.nombre=$('#cb_n').value;cb.telefono=$('#cb_t').value;cb.metodo=$('#cb_m').value;cb.nota=$('#cb_x').value;$('#cb_box').hidden=!cb.on;write('cliente-pagador-cuba',{nombre:cb.nombre,telefono:cb.telefono,metodo:cb.metodo,nota:cb.nota})};['cb_on','cb_n','cb_t','cb_m','cb_x'].forEach(i=>{$('#'+i).oninput=sv;$('#'+i).onchange=sv})}
  app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
  const specOk=(i,j)=>{const x=arts[i].specs[j];if(!x.v.trim())return say('Escribe el valor primero.');x.ok=true;newForm()};
@@ -1173,6 +1184,10 @@ function newForm(){
   return true;
  };
 const v2=()=>{
+  if(cubaOn()){const c=cubaGet();
+   if(c.nombre.trim().split(/\s+/).length<2){$('#cb_n').focus();say('Escribe el nombre y los apellidos de quien pagará en Cuba.');return false}
+   if(c.telefono.replace(/\D/g,'').length<8){$('#cb_t').focus();say('Escribe el teléfono de quien pagará en Cuba.');return false}
+   return true}
   if(!form.pay.length){say('Marca al menos un método de pago.');return false}
   return true;
  };
@@ -1185,7 +1200,7 @@ if($('#send'))$('#send').onclick=async()=>{
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||'',direccion:useDir()?form.dir:''});
+   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:cubaOn()?[...new Set([...form.pay,cubaGet().metodo])]:form.pay,...(cubaOn()?{pagadorCuba:{nombre:cubaGet().nombre.trim(),telefono:cubaGet().telefono.trim(),metodo:cubaGet().metodo,nota:cubaGet().nota.trim()}}:{}),provincia:data.sucursal?'':form.prov,sucursal:form.suc||'',direccion:useDir()?form.dir:''});
    form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};write(FORMK,null);
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
@@ -1262,7 +1277,7 @@ function vipView(){
  ${(v.tarifas||[]).length?`<h3>Tu tarifa por libra</h3>${v.tarifas.map(x=>`<div class="card"><div class="row"><div><b>${esc(x.nombre)}</b><small>Precio normal: ${esc(x.normal)} USD</small></div><div><small>Tu tarifa ${esc(lv==='socio'?'de Socio':nm)}</small><b>${esc(x.tuya)} USD</b></div></div></div>`).join('')}`:''}
  ${lv==='socio'?`<h3>Tu beneficio por amigos activos</h3>
  <div class="card"><p style="margin:0 0 8px">Elige cómo quieres que te premiemos por tus amigos. Solo cuenta una opción a la vez y puedes cambiarla cuando quieras.</p>
-  <button type="button" data-sm="comision" class="${md==='comision'?'gold':''}">💰 Comisión del ${esc(v.comPct||10)}%${md==='comision'?' · elegida':''}</button><small style="display:block;margin:4px 0 10px">Ganas el ${esc(v.comPct||10)}% de la ganancia que dejan las compras de tus amigos, en tu Fondo. Se acredita unos días después de que ellos pagan.</small>
+  <button type="button" data-sm="comision" class="${md==='comision'?'gold':''}">💰 Comisión del ${esc(v.comPct||10)}%${md==='comision'?' · elegida':''}</button><small style="display:block;margin:4px 0 10px">Ganas el ${esc(v.comPct||10)}% de la ganancia que dejan las compras de tus amigos, en tu Fondo. Se acredita unos días después de que ellos pagan y vence a los ${esc(v.comVence||90)} días si no la usas.</small>
   <button type="button" data-sm="descuento" class="${md==='descuento'?'gold':''}">🏷️ Descuento en tus facturas${md==='descuento'?' · elegido':''}</button><small style="display:block;margin:4px 0 0">5% con 10 amigos activos y 10% con 15, en tus facturas de pedido y de envío.</small>
   ${v.comTotal&&v.comTotal!=='0.00 USD'?`<p class="muted" style="margin:10px 0 0">Comisiones ganadas hasta hoy: <b>${esc(v.comTotal)}</b></p>`:''}</div>
  <h3>Tus ventajas de Socio</h3>
@@ -1475,8 +1490,8 @@ const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
 /* «Lo que viene»: foto de lo que ya existe y de lo que se está preparando */
-const LQV={ya:[['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['🤝','Comisión para Socios','Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo.'],['🌐','App en inglés','Cuenta → Idioma. Español e inglés, con sugerencia según tu país.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
- pronto:[['💬','Notas traducidas','Lo que escribas en otro idioma llega traducido a la tienda.'],['💳','Pagos desde el extranjero','PayPal primero, y quién paga por ti en Cuba.'],['🔦','Tutorial guiado','La app te enseña cada parte paso a paso.']]};
+const LQV={ya:[['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['💳','Pagos desde el extranjero','PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba.'],['🤝','Comisión para Socios','Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo.'],['🌐','App en inglés','Cuenta → Idioma. Español e inglés, con sugerencia según tu país.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
+ pronto:[['💬','Notas traducidas','Lo que escribas en otro idioma llega traducido a la tienda.'],['🔦','Tutorial guiado','La app te enseña cada parte paso a paso.']]};
 function lqvView(){
  const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
@@ -1840,6 +1855,8 @@ function payBox(p,n){
    ${(estilo().pp||{})[f.numero]?`<p class="note">⏰ Dijiste que pagarías ${esc(cuando(estilo().pp[f.numero]))}.</p><label for="pgr${N}">Cambiar fecha y hora del pago</label><div class="specrow"><input id="pgr${N}" type="datetime-local" value="${esc(estilo().pp[f.numero])}"><button type="button" data-pgr="${N}" style="flex:0 0 auto;margin:0">Guardar</button></div>`:''}
    <label for="pgk${N}">¿Qué quieres hacer?</label><select id="pgk${N}">${Object.entries(PG_K).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
    <div id="pgb${N}"><div id="pgl${N}"></div><button type="button" data-pgadd="${N}">+ Añadir otro método</button><p class="note" id="pgs${N}"></p><div id="pgd${N}"></div></div>
+   <label for="pgw${N}">¿Pagó otra persona? Escribe su nombre (opcional)</label><input id="pgw${N}" maxlength="50">
+   <div id="pgpp${N}" hidden><label for="pge${N}">PayPal: correo desde el que pagaste</label><input id="pge${N}" type="email" maxlength="60" autocapitalize="none" autocomplete="off"><label for="pgt${N}">Titular de esa cuenta</label><input id="pgt${N}" maxlength="40"><label for="pgv${N}">¿Cómo lo enviaste?</label><select id="pgv${N}"><option value="">—</option><option value="instantáneo">Instantáneo (PayPal cobra comisión)</option><option value="a 3 días">Transferencia de 3 días (sin comisión)</option></select></div>
    <label for="pgn${N}">Nota (opcional)</label><input id="pgn${N}" maxlength="150" placeholder="Ej.: referencia o aclaración">
    <button class="pri" data-pgx="${N}" id="pgx${N}">Ya hice el pago</button>
    <button data-vc="${N}" data-ms="${esc(ms.join('|'))}" style="margin-top:8px">Ver dónde pagar</button><div id="vc${N}" hidden style="margin-top:14px"></div>
@@ -1877,6 +1894,7 @@ function payBind(){
    calc();
   };
   const calc=()=>{
+   {const pp=q('pgpp');if(pp)pp.hidden=!rows.some(r=>/PayPal/.test(r.m))}
    const kk=k(),btn=q('pgx'),d=q('pgd'),s=q('pgs'),prev=d.querySelector('select')&&d.querySelector('select').value;
    q('pgb').hidden=kk==='cancelar';btn.textContent=kk==='cancelar'?'Pedir cancelación':kk==='propina'?'Enviar propina':'Ya hice el pago';
    const any=rows.some(r=>parseFloat(String(r.a).replace(',','.'))>0);
@@ -1901,7 +1919,7 @@ function payBind(){
    const lineas=used.map(r=>{const v=parseFloat(String(r.a).replace(',','.'));return{metodo:r.m,cur:cupM(r.m)?'CUP':'USD',monto:v,base:cupM(r.m)&&/^Transferencia/.test(r.m)&&tp?Math.round(v/(1+tp/100)*100)/100:v}});
    const so=q('pgd').querySelector('select'),t=sum();
    btn.disabled=true;
-   try{await api('/api/pago/avisar',{numero:N,motivo:kk==='pagado'&&used.length&&t<due-0.01?'parcial':kk,metodo:rows[0].m,nota:q('pgn').value.trim(),detalle:kk==='cancelar'?{}:{lineas,usd:t,dif:used.length&&kk!=='propina'?t-due:0,destino:kk==='propina'?'':(so?so.value:''),tasa:rate,fechaResto:q('pgq')?q('pgq').value.trim():''}});
+   try{await api('/api/pago/avisar',{numero:N,motivo:kk==='pagado'&&used.length&&t<due-0.01?'parcial':kk,metodo:rows[0].m,nota:(()=>{const ex=[],w=q('pgw').value.trim();if(w)ex.push('Pagó: '+w);if(rows.some(r=>/PayPal/.test(r.m))){const e=q('pge').value.trim(),t=q('pgt').value.trim(),v=q('pgv').value;if(e||t||v)ex.push('PayPal'+(e?' '+e:'')+(t?' (titular '+t+')':'')+(v?' · '+v:''))}const n=q('pgn').value.trim();if(n)ex.push(n);return ex.join(' · ').slice(0,200)})(),detalle:kk==='cancelar'?{}:{lineas,usd:t,dif:used.length&&kk!=='propina'?t-due:0,destino:kk==='propina'?'':(so?so.value:''),tasa:rate,fechaResto:q('pgq')?q('pgq').value.trim():''}});
     const fq=q('pgq')&&q('pgq').value;if(so&&so.value==='despues'&&fq&&kk!=='cancelar'&&kk!=='propina'){const e=estilo(),pp={...(e.pp||{}),[N]:fq};savePrefs({pp:Object.fromEntries(Object.entries(pp).slice(-30))})}
     say(kk==='cancelar'?'Listo, la tienda revisará tu petición.':fq&&so&&so.value==='despues'?'Listo. Te recordaré el pago en la fecha que elegiste.':'Listo, avisamos a la tienda.');await refresh(true)}
    catch(e){btn.disabled=false;say(e.message)}
