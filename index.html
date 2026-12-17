@@ -274,6 +274,9 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.15',t:'Al pedir puedes elegir el método de envío que prefieres (Aéreo Express, Aéreo Carga o Marítimo). La tienda te confirma el método y el precio en tu factura.',to:'nuevo'},
+ {v:'2026-12-17.14',t:'Al crear tu cuenta puedes escribir el teléfono de quien te invitó (es opcional). Si entras por un enlace de invitación todo sigue igual.',to:'nuevo'},
+ {v:'2026-12-17.13',t:'Notas traducidas: si usas la app en inglés, lo que escribas en las notas de tu pedido llega a la tienda también en español (traducción automática; la tienda siempre ve tu texto original).',to:'nuevo'},
  {v:'2026-12-17.12',t:'Pagos más claros: si eres de otro país ves PayPal (y Zelle si eres de EE. UU.) y puedes indicar quién pagará tu pedido en Cuba. Al avisar un pago por PayPal puedes poner el correo, el titular y si fue instantáneo o a 3 días, y si pagó otra persona. Si pagas por PayPal te recordamos que el monto que debe llegar es el de la factura completo.',to:'nuevo'},
  {v:'2026-12-17.11',t:'Mejoramos los avisos del teléfono: ahora todo lo que sale en Novedades también aparece en la barra de notificaciones de Android, incluso con la app abierta (con la APK 1.8), y la revisión con la app cerrada es más frecuente.',to:'novedades'},
  {v:'2026-12-17.10',t:'Nuevo: el panel VIP ahora se adapta a tu nivel. Si eres Socio ves tu «Panel de Socio», con tu tarifa por libra, tus ventajas y la opción de elegir entre ganar comisión por las compras de tus amigos o usar el descuento por amigos activos. También te avisamos aquí cuando subas de nivel o cambie tu tarifa.',to:'vip'},
@@ -845,10 +848,11 @@ async function regView(step){
  <label for="r_pin">PIN (6 números)</label><input id="r_pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
  <label for="r_pin2">Repite tu PIN</label><input id="r_pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
  <small>Evita PIN fáciles como 123456 o 111111.</small>
+ ${refUrl?'':`<label for="r_rt">¿Te invitó alguien? Su teléfono (opcional)</label><input id="r_rt" type="tel" inputmode="tel" maxlength="16" placeholder="Ej.: 5 123 4567" value="${esc(R.refTel||'')}"><small>Si alguien te recomendó la tienda, escribe su número y se lo agradecemos. Si no, déjalo vacío.</small>`}
  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="r_ok" ${R.acepta?'checked':''} style="width:auto;margin-top:3px"><span>Acepto los términos y la política de privacidad. <a href="#" id="r_pv">Leerlos</a></span></label>
  <div class="actions" style="margin-top:12px"><button type="button" id="rprev">Atrás</button><button class="pri" id="rs">Enviar mi solicitud</button></div></form>`;
  $('#rprev').onclick=()=>regView(3);
- $('#r_pv').onclick=e=>{e.preventDefault();R.pin1=$('#r_pin').value;R.pin2=$('#r_pin2').value;R.acepta=$('#r_ok').checked;privView(()=>regView(4),{nuevo:false})};
+ $('#r_pv').onclick=e=>{e.preventDefault();R.pin1=$('#r_pin').value;R.pin2=$('#r_pin2').value;R.acepta=$('#r_ok').checked;if($('#r_rt'))R.refTel=$('#r_rt').value;privView(()=>regView(4),{nuevo:false})};
  if(R.pin1)$('#r_pin').value=R.pin1;if(R.pin2)$('#r_pin2').value=R.pin2;
  $('#rf').onsubmit=async e=>{
   e.preventDefault();
@@ -858,7 +862,7 @@ async function regView(step){
   $('#rs').disabled=true;
   const origen=refUrl?'referido':/[?&]s=/.test(location.search)?'sucursal':isInstalled()?'app':'enlace';
   try{
-   const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,pais:phoneFull(R).pais,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,origen,acepta:true,terminos:TERMS_V});
+   const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,pais:phoneFull(R).pais,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,refTel:refUrl?'':(($('#r_rt')&&$('#r_rt').value)||'').trim(),origen,acepta:true,terminos:TERMS_V});
    if(d.auto){const tl0=R.telefono;REG={};regClear();return enterWith(tl0,a)}
    const q=d.quien||{},tel=String(q.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
    const msg=`Hola, pedí mi acceso a la app con el teléfono ${String(R.telefono||'').trim()}. Soy ${R.nombre} ${R.apellidos}.`;
@@ -1067,6 +1071,8 @@ const useDir=()=>addrBook().length>=2;
 const miPais=()=>(data&&data.perfil&&data.perfil.pais)||'CU';
 const isForeign=()=>miPais()!=='CU';
 const payChoices=()=>isForeign()?['PayPal'].concat(miPais()==='US'?['Zelle']:[]):PAYM;
+const ENV_N={express:'Aéreo Express',air:'Aéreo Carga',sea:'Marítimo'};
+const envOpts=()=>((data&&data.datos&&data.datos.envios)||[]).filter(k=>ENV_N[k]).map(k=>[k,ENV_N[k]]);
 const CUBA_M=['Efectivo CUP','Transferencia CUP','Efectivo USD'];
 const cubaGet=()=>form.cuba||(form.cuba={on:false,...{nombre:'',telefono:'',metodo:'Efectivo CUP',nota:''},...(read('cliente-pagador-cuba')||{})});
 const cubaOn=()=>isForeign()&&cubaGet().on;
@@ -1098,7 +1104,7 @@ async function shrink(file){
 function stepSummary(){
  const list=form.arts.filter(a=>a.nombre.trim()),suc=(data.sucursales||[]).find(x=>x.id===form.suc);
  return `<div class="card"><b>Revisa tu pedido</b>${list.map(a=>`<div class="line"><span>${esc(a.cantidad||'1')} × ${esc(a.nombre)}</span><small>${esc(a.tienda==='Otra'&&a.otra?a.otra:a.tienda)}${specText(a)?' · '+esc(specText(a)):''}</small></div>`).join('')}
- <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${cubaOn()?`<small>Pagará en Cuba: ${esc(cubaGet().nombre)} · ${esc(cubaGet().metodo)}</small>`:''}${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
+ <small>Pagarás con: ${esc(form.pay.join(', ')||'—')}</small>${form.env&&ENV_N[form.env]?`<small>Envío preferido: ${esc(ENV_N[form.env])}</small>`:''}${cubaOn()?`<small>Pagará en Cuba: ${esc(cubaGet().nombre)} · ${esc(cubaGet().metodo)}</small>`:''}${data.sucursal&&data.sucursal.fija?'':`<small>Provincia: ${esc(form.prov||'—')}</small>`}</div>`;
 }
 function dirBlock(){
  const l=addrBook();if(!l.find(x=>x.id===form.dir))form.dir=addrPrincipal();
@@ -1138,6 +1144,7 @@ function newForm(){
  ${isForeign()?`<label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 0"><input type="checkbox" id="cb_on" ${cubaGet().on?'checked':''}><span>Pagará alguien en Cuba<small style="display:block">Si otra persona va a pagar tu pedido en Cuba, dinos quién es y cómo pagará. Nos ponemos de acuerdo con esa persona.</small></span></label>
  <div id="cb_box" ${cubaGet().on?'':'hidden'}><label for="cb_n">Nombre y apellidos de quien paga</label><input id="cb_n" maxlength="80" value="${esc(cubaGet().nombre)}"><label for="cb_t">Su teléfono en Cuba</label><input id="cb_t" inputmode="tel" maxlength="14" value="${esc(cubaGet().telefono)}"><label for="cb_m">¿Cómo pagará?</label><select id="cb_m">${CUBA_M.map(m=>`<option ${m===cubaGet().metodo?'selected':''}>${m}</option>`).join('')}</select><label for="cb_x">Nota (opcional)</label><input id="cb_x" maxlength="150" value="${esc(cubaGet().nota)}"></div>`:''}
  <div class="card" id="payinfo">${payInfoHtml()}</div>
+ ${envOpts().length?`<label for="envm">Método de envío que prefieres</label><select id="envm"><option value="">Que decida la tienda</option>${envOpts().map(([k,n])=>`<option value="${k}" ${form.env===k?'selected':''}>${n}</option>`).join('')}</select><small>Es solo tu preferencia: la tienda te confirma el método y el precio al enviarte la factura.</small>`:''}
  </div>
  <div class="stp" data-s="3"${form.step===3?'':' hidden'}>
  ${form.step===3?stepSummary():''}
@@ -1151,6 +1158,7 @@ function newForm(){
  $('#nota').oninput=e=>{form.nota=e.target.value};
  $('#pdet').onchange=e=>{form.pesoDet=e.target.checked};
  app.querySelectorAll('[data-pay]').forEach(b=>b.onchange=()=>{form.pay=payChoices().filter(m=>app.querySelector('[data-pay="'+m+'"]').checked);$('#payinfo').innerHTML=payInfoHtml()});
+if($('#envm'))$('#envm').onchange=()=>{form.env=$('#envm').value};
 if($('#cb_on')){const cb=cubaGet(),sv=()=>{cb.on=$('#cb_on').checked;cb.nombre=$('#cb_n').value;cb.telefono=$('#cb_t').value;cb.metodo=$('#cb_m').value;cb.nota=$('#cb_x').value;$('#cb_box').hidden=!cb.on;write('cliente-pagador-cuba',{nombre:cb.nombre,telefono:cb.telefono,metodo:cb.metodo,nota:cb.nota})};['cb_on','cb_n','cb_t','cb_m','cb_x'].forEach(i=>{$('#'+i).oninput=sv;$('#'+i).onchange=sv})}
  app.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.sq.split(':'),a=arts[+i];a.spq=v;if(v==='no'){a.specs=[];a.menu=false}else if(!a.specs.length)a.menu=true;newForm()});
  app.querySelectorAll('[data-sp]').forEach(e=>e.oninput=()=>{const [i,j]=e.dataset.sp.split(':');arts[+i].specs[+j].v=e.value});
@@ -1200,7 +1208,7 @@ if($('#send'))$('#send').onclick=async()=>{
   const list=arts.filter(a=>a.nombre.trim()||a.enlace.trim()||specText(a));
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
-   await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:cubaOn()?[...new Set([...form.pay,cubaGet().metodo])]:form.pay,...(cubaOn()?{pagadorCuba:{nombre:cubaGet().nombre.trim(),telefono:cubaGet().telefono.trim(),metodo:cubaGet().metodo,nota:cubaGet().nota.trim()}}:{}),provincia:data.sucursal?'':form.prov,sucursal:form.suc||'',direccion:useDir()?form.dir:''});
+   await api('/api/solicitar',{envio:envOpts().some(x=>x[0]===form.env)?form.env:'',idioma:(typeof LANG!=='undefined'&&LANG==='en')?'en':'es',articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:cubaOn()?[...new Set([...form.pay,cubaGet().metodo])]:form.pay,...(cubaOn()?{pagadorCuba:{nombre:cubaGet().nombre.trim(),telefono:cubaGet().telefono.trim(),metodo:cubaGet().metodo,nota:cubaGet().nota.trim()}}:{}),provincia:data.sucursal?'':form.prov,sucursal:form.suc||'',direccion:useDir()?form.dir:''});
    form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};write(FORMK,null);
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
@@ -1490,8 +1498,8 @@ const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
 /* «Lo que viene»: foto de lo que ya existe y de lo que se está preparando */
-const LQV={ya:[['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['💳','Pagos desde el extranjero','PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba.'],['🤝','Comisión para Socios','Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo.'],['🌐','App en inglés','Cuenta → Idioma. Español e inglés, con sugerencia según tu país.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
- pronto:[['💬','Notas traducidas','Lo que escribas en otro idioma llega traducido a la tienda.'],['🔦','Tutorial guiado','La app te enseña cada parte paso a paso.']]};
+const LQV={ya:[['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['💬','Notas traducidas','Lo que escribas en inglés llega traducido a la tienda.'],['💳','Pagos desde el extranjero','PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba.'],['🤝','Comisión para Socios','Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo.'],['🌐','App en inglés','Cuenta → Idioma. Español e inglés, con sugerencia según tu país.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
+ pronto:[['🔦','Tutorial guiado','La app te enseña cada parte paso a paso.']]};
 function lqvView(){
  const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
@@ -1596,7 +1604,7 @@ function accountView(){
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
- <div class="card"><b>🌐 Idioma / Language</b><div class="row" style="margin-top:8px"><button type="button" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
+ <div class="card"><b>🌐 Idioma / Language</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button type="button" style="width:100%;margin:0" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" style="width:100%;margin:0" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
  <a class="card go" href="#lo-que-viene"><div><b>🔭 Lo que viene</b><small>Lo nuevo y lo que estamos preparando</small></div></a>
  <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
