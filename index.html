@@ -66,7 +66,7 @@ a.item>div{min-width:0;overflow-wrap:anywhere}
 .brc{margin:-6px 0 10px;font-size:14px}.brc summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600;color:var(--ink,#1b1a1f)}.brc div{padding:4px 0}
 .brh{display:flex;align-items:center;gap:12px;margin:-14px -16px 12px;padding:12px 16px;border-radius:18px 18px 0 0;color:#fff}.brh img{width:40px;height:40px;object-fit:contain;border-radius:10px;background:#fff}.brh b{display:block;font:700 17px Georgia,serif}.brh small{color:#fff;font-size:13px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{width:auto;flex:1 1 0;min-width:70px;padding:10px 6px;font-size:14px}.seg button.on{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--on);box-shadow:0 3px 0 var(--g3)}
-.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(22,21,26,.25)}.sw button.on{box-shadow:0 0 0 3px var(--ink)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}:is(main,#lock) .sw button[data-c]:not(.q1):not(.q2):not(.q3):not(.q4):not(.q5):not(.q6):not(.q7):not(.q8){background:var(--sw)!important;border:3px solid #fff!important;box-shadow:0 0 0 1px rgba(22,21,26,.25)!important}:is(main,#lock) .sw button[data-c].on:not(.q1):not(.q2):not(.q3):not(.q4):not(.q5):not(.q6):not(.q7):not(.q8){box-shadow:0 0 0 3px var(--ink)!important}body.dk :is(main,#lock) .sw button[data-c]:not(.q1):not(.q2):not(.q3):not(.q4):not(.q5):not(.q6):not(.q7):not(.q8){border-color:#17161b!important}.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(22,21,26,.25)}.sw button.on{box-shadow:0 0 0 3px var(--ink)}
 .sw label.oc{position:relative;width:44px;height:44px;margin:0;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(22,21,26,.25);background:conic-gradient(#e33,#fd3,#3c6,#39f,#a4f,#e33)}.sw label.oc input{position:absolute;inset:-8px;width:70px;height:70px;opacity:0;cursor:pointer}
 body.f-ele :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,strong){font-family:Georgia,'Times New Roman',serif}
 body.f-red :is(p,span,small,b,label,button,input,select,textarea,li,div,a,pre,strong){font-family:ui-rounded,'Trebuchet MS','Segoe UI',Roboto,sans-serif}
@@ -273,6 +273,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-17.1',t:'Nueva pantalla «Mis datos» en Cuenta para completar tu dirección con el formato nuevo (lo obligatorio dice «Falta»). Tu cumpleaños ahora queda fijo: si te equivocaste, puedes pedir un cambio. Y si cambias de número, lo pides ahí mismo.',to:'cuenta'},
  {v:'2026-12-16.7',t:'«Invita y gana» ahora tiene su propia página, bien ordenada: qué ganas (5% en facturas de pedido o de envío, delivery gratis), niveles, programa VIP y tus amigos. Tu cuenta también quedó en secciones.',to:'cuenta'},
  {v:'2026-12-16.6',t:'Nueva sección «Privacidad y términos»: explicada paso a paso, con cómo pagas, tus premios y tus datos. Cuando cambie algo, te mostraremos solo lo nuevo.',to:'cuenta'},
  {v:'2026-12-16.5',t:'Premios de «Invita y gana»: bono de 5% por cada amigo, niveles de descuento y la invitación al programa VIP. Míralos en tu cuenta.',to:'cuenta'},
@@ -835,6 +836,7 @@ function home(){
  if(tiles.length===1)tiles[0]=tiles[0].replace('class="card"','class="card wide"');
  const ready=live.filter(([p])=>p.paso===6).length,pend=(data.solicitudes||[]).filter(x=>x.estado==='pendiente').length;
  const todo=[];
+ {if(perfPending())todo.push(`<a class="card go fresh" href="#mis-datos"><div><b>📝 Actualiza tus datos</b><small>Tenemos una forma nueva de guardar tu dirección. Toma 1 minuto y así tus pedidos llegan bien.</small></div></a>`)}
  {if(termsPending())todo.push(`<a class="card go fresh" href="${termsAccepted()?'#privacidad-nuevo':'#privacidad'}"><div><b>${termsAccepted()?'📝 Actualizamos nuestra privacidad y términos':'👋 Conoce cómo cuidamos tus datos'}</b><small>${termsAccepted()?'Mira solo lo nuevo y dinos si estás de acuerdo':'Es corto y claro. Léelo cuando quieras'}</small></div></a>`)}
  {const cp=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>q.comp&&!q.comp.aplicada&&q.comp.estado!=='aplicada'&&!q.comp.elige);if(cp.length)todo.push(`<a class="card go fresh" href="#pedido-${cp[0][1]}"><div><b>Tienes una compensación por una demora</b><small>Elige cómo quieres recibirla</small></div></a>`)}
  {const bd=bdDays(data.cumple);if(bd&&bd.days===0)todo.push(`<div class="card bday"><b>🎂 ¡Feliz cumpleaños, ${esc(d.nombre)}!</b><small>${bd.age?`Hoy cumples ${bd.age} años. `:''}Gracias por ser parte de ${esc((data.sucursal&&data.sucursal.nombre)||(data.tienda&&data.tienda.nombre)||'nuestra tienda')}. Te deseamos un día lleno de alegría 💛</small></div>`)}
@@ -876,7 +878,7 @@ const specText=a=>a.specs.filter(x=>x.v.trim()).map(x=>(x.k==='Otras especificac
 const PROVS=['Pinar del Río','Artemisa','La Habana','Mayabeque','Matanzas','Cienfuegos','Villa Clara','Sancti Spíritus','Ciego de Ávila','Camagüey','Las Tunas','Holguín','Granma','Santiago de Cuba','Guantánamo','Isla de la Juventud'];
 const provGet=()=>{try{return localStorage.getItem('cliente-prov')||''}catch(e){return ''}};
 const provSet=v=>{try{localStorage.setItem('cliente-prov',v)}catch(e){}};
-const APP_VER='0.10.8 (beta)';
+const APP_VER='0.10.9 (beta)';
 /* cumpleaños: 'MM-DD' o 'AAAA-MM-DD' (el año es opcional) */
 const BD_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const bdParse=v=>{const m=/^(?:(\d{4})-)?(\d{2})-(\d{2})$/.exec(v||'');return m?{y:m[1]?+m[1]:0,m:+m[2],d:+m[3]}:null};
@@ -887,6 +889,10 @@ function bdDays(v,now=new Date()){
  let n=mk(yr);if(n<t0)n=mk(++yr);
  return {days:Math.round((n-t0)/864e5),age:p.y?yr-p.y:null};
 }
+const bdPick=()=>`<div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join('')}</select><select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select><input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año"></div>`;
+const bdLocked=()=>{const sol=data.cumpleSol;return `<div><p style="margin:6px 0"><b>🔒 ${esc(bdText(data.cumple))}</b></p><small>Tu cumpleaños está guardado y ya no se cambia por tu cuenta. Si te equivocaste, puedes pedir un cambio.</small>
+ ${data.cumpleResp==='aprobado'?'<small style="display:block;margin-top:8px">✅ Tu último cambio fue aprobado.</small>':data.cumpleResp==='rechazado'?'<small style="display:block;margin-top:8px">Tu último cambio no fue aprobado.</small>':''}
+ ${sol?`<div class="note" style="margin-top:10px">⏳ Cambio en revisión: ${esc(bdText(sol.nuevo))}</div>`:`<button type="button" id="bdq" style="margin-top:10px">Pedir un cambio</button><div id="bdqf" hidden><label>Nueva fecha</label>${bdPick()}<label for="bdmo">¿Por qué quieres cambiarla?</label><input id="bdmo" maxlength="200" placeholder="Ej: me equivoqué al escribirla"><button type="button" id="bdqs" class="pri" style="margin-top:10px">Enviar solicitud</button></div>`}</div>`};
 const bdText=v=>{const p=bdParse(v);return p?p.d+' de '+BD_MES[p.m-1]+(p.y?' de '+p.y:''):''};
 /* personalización: color, tamaño, tipo y estilo de letra (se guarda en este teléfono) */
 const PALETA=[['Dorado','#b8912f'],['Rosa','#d6336c'],['Azul','#2a6fdb'],['Verde','#2b8a57'],['Morado','#7048c9'],['Rojo','#c2362b'],['Turquesa','#12908e'],['Grafito','#4a4a55']];
@@ -1349,20 +1355,56 @@ function groupBox(){
   :`<small>Por ahora no hay un grupo de WhatsApp para compartir.</small>`;
  return `<div class="card">${main}<a class="btn" href="${esc(inviteLink())}" target="_blank" rel="noopener noreferrer" style="margin-top:10px">Invitar a un amigo</a><small>Comparte la app${g?' y el grupo':''} por WhatsApp con quien quieras.</small></div>`;
 }
+const PERF_REQ=['provincia','municipio','reparto','calle','entre','numero'];
+const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:p.provincia||data.provincia||'',municipio:p.municipio||'',reparto:p.reparto||'',calle:p.calle||'',entre:p.entre||'',numero:p.numero||'',cp:p.cp||'',correo:p.correo||''}};
+const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
+const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
+function datosView(){
+ const v=perfVals(),falta=new Set(perfFaltan()),provs=[...new Set([...provList(),...(v.provincia?[v.provincia]:[])])],muns=CUBA[v.provincia]||null;
+ const tag=(k,req)=>req?(falta.has(k)?'<span class="chip" style="margin-left:8px;color:#b3261e;background:#fdecea">Falta</span>':''):'<span class="muted" style="font-size:12px;margin-left:8px">Opcional</span>';
+ const inp=(k,lab,ph,req,extra='')=>`<label for="pf_${k}">${lab}${tag(k,req)}</label><input id="pf_${k}" data-pf="${k}" placeholder="${ph}" value="${esc(v[k])}" ${extra}>`;
+ const sol=data.telSol;
+ app.innerHTML=`<h2>Mis datos</h2><p class="muted">Con esta información te llevamos los pedidos hasta tu puerta. Lo marcado con <b>Falta</b> es obligatorio; lo demás es opcional.</p>
+ <div class="card"><b>${esc(data.datos.nombre)}</b><small>Tu nombre y tu cumpleaños los cambia la tienda si te equivocaste (pídelo en Cuenta).</small></div>
+ <form id="pf" novalidate>
+ <label for="pf_provincia">Provincia${tag('provincia',1)}</label><select id="pf_provincia" data-pf="provincia"><option value="">Elige tu provincia</option>${provs.map(x=>`<option ${v.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+ <label for="pf_municipio">Municipio${tag('municipio',1)}</label>${muns?`<select id="pf_municipio" data-pf="municipio"><option value="">Elige tu municipio</option>${muns.map(x=>`<option ${v.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="pf_municipio" data-pf="municipio" placeholder="Tu municipio" value="${esc(v.municipio)}" maxlength="60">`}
+ ${inp('reparto','Reparto o barrio','Ej: Reparto Lenin, Centro',1,'maxlength="60"')}
+ ${inp('calle','Calle','Ej: Calle Maceo',1,'maxlength="80"')}
+ ${inp('entre','Entre qué calles (o esquina)','Ej: entre 5ta y 6ta',1,'maxlength="100"')}
+ ${inp('numero','Número de la casa','Ej: 123, o 45-B',1,'maxlength="20"')}
+ ${inp('cp','Código postal','Ej: 80100',0,'inputmode="numeric" maxlength="10"')}
+ ${inp('apodo','¿Cómo te gusta que te llamemos? (apodo)','Ej: Ani',0,'maxlength="30"')}
+ ${inp('correo','Correo','Ej: ana@correo.com',0,'type="email" maxlength="80"')}
+ <button class="pri wide" id="pfs" type="submit">Guardar mis datos</button></form>
+ <div class="card" style="margin-top:14px"><b>📱 Mi teléfono</b><small>${esc(data.telefono||'')}</small>
+ <small style="display:block;margin-top:6px">Es con lo que entras a tu cuenta, por eso un cambio lo revisa la tienda.</small>
+ ${data.telResp==='aprobado'?'<small style="display:block;margin-top:8px">✅ Tu último cambio fue aprobado.</small>':data.telResp==='rechazado'?'<small style="display:block;margin-top:8px">Tu último cambio no fue aprobado.</small>':''}
+ ${sol?`<div class="note" style="margin-top:10px">⏳ Cambio en revisión: ${esc(sol.nuevo)}</div>`:`<button type="button" id="tq" style="margin-top:10px">Pedir cambio de teléfono</button><div id="tqf" hidden><label for="tq_n">Teléfono nuevo</label><input id="tq_n" inputmode="tel" maxlength="20" placeholder="Ej: 5X XXX XXX"><label for="tq_m">¿Por qué lo cambias?</label><input id="tq_m" maxlength="200" placeholder="Ej: cambié de línea"><button type="button" id="tqs" class="pri" style="margin-top:10px">Enviar solicitud</button></div>`}</div>
+ <a class="btn" href="#cuenta">Volver a mi cuenta</a>`;
+ $('#pf_provincia').onchange=e=>{const cur={};app.querySelectorAll('[data-pf]').forEach(x=>cur[x.dataset.pf]=x.value);data.perfil={...(data.perfil||{}),...cur,municipio:''};datosView()};
+ $('#pf').onsubmit=async e=>{e.preventDefault();const b={};app.querySelectorAll('[data-pf]').forEach(x=>b[x.dataset.pf]=x.value.trim());
+  const m={provincia:'Elige tu provincia.',municipio:'Elige tu municipio.',reparto:'Escribe tu reparto o barrio.',calle:'Escribe tu calle.',entre:'Escribe entre qué calles queda tu casa, o la esquina.',numero:'Escribe el número de tu casa.'};
+  for(const k of PERF_REQ)if(!b[k])return say(m[k]);
+  $('#pfs').disabled=true;
+  try{const r=await api('/api/perfil',b);data.perfil=r.perfil;data.provincia=r.perfil.provincia;write('cliente-datos',data);say('¡Gracias! Tus datos quedaron al día.');location.hash='#cuenta'}catch(er){say(er.message);$('#pfs').disabled=false}};
+ if($('#tq'))$('#tq').onclick=()=>{$('#tq').hidden=true;$('#tqf').hidden=false};
+ if($('#tqs'))$('#tqs').onclick=async()=>{try{await api('/api/telefono/solicitar',{telefono:$('#tq_n').value,motivo:$('#tq_m').value});data.telSol={nuevo:$('#tq_n').value};say('Enviamos tu solicitud. Te avisamos cuando la revisen.');datosView()}catch(er){say(er.message)}};
+}
 function accountView(){
  const d=data.datos;
  app.innerHTML=`<h2>Mi cuenta</h2>
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
+ <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
  <a class="btn" href="#pin">${data.pinPropio?'Cambiar mi PIN':'Poner mi propio PIN'}</a>
  ${canLock?`<label for="lk">Bloquear mi cuenta cuando salgo de la app</label><select id="lk">${[[0,'Nunca'],[30,'A los 30 segundos'],[60,'Al minuto'],[300,'A los 5 minutos'],[900,'A los 15 minutos']].map(([v,t])=>`<option value="${v}" ${v===lockSecs()?'selected':''}>${t}</option>`).join('')}</select><button id="lnow" style="margin-top:10px">Bloquear ahora</button>`:''}
  </details>
- <details class="card"><summary><b>🎂 Mi cumpleaños</b></summary>
- <div><small>Díselo a la tienda y te felicitamos ese día. El año es opcional.</small>
-  <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option ${bdParse(data.cumple)&&bdParse(data.cumple).d===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
-  <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}" ${bdParse(data.cumple)&&bdParse(data.cumple).m===i+1?'selected':''}>${m}</option>`).join('')}</select>
-  <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año" value="${bdParse(data.cumple)&&bdParse(data.cumple).y||''}"></div>
-  <button id="bds">Guardar mi cumpleaños</button>${data.cumple?`<small style="display:block;margin-top:10px">Guardado: ${esc(bdText(data.cumple))}</small>`:''}</div></details>
+ <details class="card"><summary><b>🎂 Mi cumpleaños</b></summary>${data.cumple?bdLocked():`<div><small>Díselo a la tienda y te felicitamos ese día. El año es opcional. Una vez guardado no se puede cambiar por tu cuenta (para que los regalos sean justos para todos).</small>
+  <div class="bdrow"><select id="bdd" aria-label="Día"><option value="">Día</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join('')}</select>
+  <select id="bdm" aria-label="Mes"><option value="">Mes</option>${BD_MES.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select>
+  <input id="bdy" inputmode="numeric" maxlength="4" placeholder="Año (opcional)" aria-label="Año"></div>
+  <button id="bds">Guardar mi cumpleaños</button></div>`}</details>
  ${avisosBox()?`<details class="card"><summary><b>🔔 Avisos en el teléfono</b></summary>${avisosBox()}</details>`:''}
  <a class="card go" href="#estilo"><div><span>Color, tamaño y estilo de letra</span><b>🎨 Personalizar mi app</b></div></a>
  <h3>Comunidad</h3>
@@ -1377,7 +1419,9 @@ function accountView(){
  <p class="muted center" style="margin-top:18px">Versión ${APP_VER}</p><button id="upd" style="width:100%;padding:13px">Buscar actualización</button>`;
  refLoad();
  if($('#grq'))$('#grq').onclick=async()=>{const b=$('#grq');b.disabled=true;try{const r=await api('/api/grupo/pedir',{});if(r.grupo)data.sucursal.grupo=r.grupo;else data.sucursal.grupoPedido=true;write('cliente-datos',data);say(r.grupo?'¡Tu sucursal ya tiene su grupo!':'Listo, se lo pedimos a tu sucursal.');accountView()}catch(e){b.disabled=false;say(e.message)}};
- $('#bds').onclick=async()=>{
+ if($('#bdq'))$('#bdq').onclick=()=>{$('#bdq').hidden=true;$('#bdqf').hidden=false};
+ if($('#bdqs'))$('#bdqs').onclick=async()=>{const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();if(!d||!m)return say('Elige el día y el mes.');if(y&&!/^\d{4}$/.test(y))return say('El año tiene 4 números.');const v=(y?y+'-':'')+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');try{await api('/api/cumple/solicitar',{cumple:v,motivo:$('#bdmo').value});data.cumpleSol={nuevo:v};say('Enviamos tu solicitud. Te avisamos cuando la revisen.');accountView()}catch(e){say(e.message)}};
+ if($('#bds'))$('#bds').onclick=async()=>{
   const d=$('#bdd').value,m=$('#bdm').value,y=$('#bdy').value.trim();
   if(!d&&!m&&!y){try{await api('/api/cumple',{cumple:''});data.cumple='';say('Quitamos tu cumpleaños.');accountView()}catch(e){say(e.message)}return}
   if(!d||!m)return say('Elige el día y el mes.');
@@ -1398,8 +1442,8 @@ function styleView(){
  <h3>Tema</h3>${seg('data-th',[['Claro','claro'],['Oscuro','oscuro'],['Automático','auto']],e.tema)}
  <h3>Color</h3>
  <div class="sw">
-  <button data-c="" class="${cur?'':'on'}" style="background:${base}" aria-label="${sc?'Color de mi sucursal':'Dorado clásico'}"></button>
-  ${PALETA.filter(([n,h])=>h.toLowerCase()!==base.toLowerCase()&&!(sc?false:n==='Dorado')).map(([n,h])=>`<button data-c="${h}" class="${cur.toLowerCase()===h?'on':''}" style="background:${h}" aria-label="${n}"></button>`).join('')}
+  <button data-c="" class="${cur?'':'on'}" style="--sw:${base}" aria-label="${sc?'Color de mi sucursal':'Dorado clásico'}"></button>
+  ${PALETA.filter(([n,h])=>h.toLowerCase()!==base.toLowerCase()&&!(sc?false:n==='Dorado')).map(([n,h])=>`<button data-c="${h}" class="${cur.toLowerCase()===h?'on':''}" style="--sw:${h}" aria-label="${n}"></button>`).join('')}
   <label class="oc" title="Otro color"><input type="color" id="oc" value="${cur||base}" aria-label="Otro color"></label>
  </div>
  <p class="muted" style="margin-top:8px">${sc?'El primero es el color de tu sucursal.':'El primero es el dorado clásico.'}</p>
@@ -1846,7 +1890,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#mis-datos'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -1890,6 +1934,7 @@ function show(){
  if(h==='#solicitudes')return solView();
  if(h==='#regalos')return giftsView();
  if(h==='#cuenta')return accountView();
+ if(h==='#mis-datos')return datosView();
  if(h==='#estilo')return styleView();
  if(h==='#referidos')return refView();
  if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
