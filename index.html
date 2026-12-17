@@ -650,6 +650,12 @@ const CUBA={'Pinar del Río':['Consolación del Sur','Guane','La Palma','Los Pal
 'Isla de la Juventud':['Isla de la Juventud']};
 const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/; wv\)/.test(navigator.userAgent)}catch(e){return false}};
 let REG={};
+const REGK='cliente-reg-borrador';
+function regSave(){
+ try{const r={};Object.keys(REG).forEach(k=>{if(k!=='__info'&&k!=='pin1'&&k!=='pin2'&&k!=='__step')r[k]=REG[k]});
+  if(Object.keys(r).length)write(REGK,{t:Date.now(),step:REG.__step||0,r});}catch(e){}
+}
+const regClear=()=>write(REGK,null);
 /* Privacidad y términos: cada tema lleva la versión en que cambió por última vez; así el cliente solo ve lo nuevo */
 const TERMS_V='2026-12-17';
 const TERMS=[
@@ -723,11 +729,13 @@ function privView(back,opts){
 }
 async function regView(step){
  step=typeof step==='number'?step:0;
+ REG.__step=step;regSave();
  if(!REG.__info){
   app.innerHTML=`<h2>Crear mi cuenta</h2><p class="muted">Cargando…</p>`;
   try{REG.__info=await api('/api/registro/info',{ref:refUrl})}catch(e){app.innerHTML=`<h2>Crear mi cuenta</h2><p class="note">${esc(e.message)}</p><button id="rb">Volver</button>`;$('#rb').onclick=login;return}
  }
  const info=REG.__info,R=REG,N=4;
+ if(step===0&&!R.__chk){R.__chk=1;const d=read(REGK);if(d&&d.r&&Date.now()-d.t<6048e5&&(d.r.nombre||d.r.telefono)){Object.assign(R,d.r);R.__resume=Math.min(Math.max(+d.step||1,1),4);R.__step=0;return regView(0)}}
  const bar=n=>`<p class="muted" style="margin:0 0 6px">Paso ${n} de ${N}</p><div class="prog" aria-hidden="true" style="margin:0 0 12px;max-width:none"><i style="width:${n*100/N}%"></i></div>`;
  const keep=()=>{app.querySelectorAll('[data-r]').forEach(e=>{R[e.dataset.r]=e.value.trim?e.value.trim():e.value})};
  const nav=(prev,lbl)=>`<div class="actions" style="margin-top:12px">${prev!==null?`<button type="button" id="rprev">Atrás</button>`:''}<button class="pri" id="rnext">${lbl||'Siguiente'}</button></div>`;
@@ -737,8 +745,11 @@ async function regView(step){
   ${info.invita?`<p class="note"><b>${esc(info.invita)}</b> te invitó a conocer la tienda. Al registrarte tienes un regalo de bienvenida.</p>`:''}
   <p>Te llevamos tus compras de tiendas online (Amazon, Shein, Temu y más) hasta tu casa en Cuba, y te mantenemos al tanto de cada paso.</p>
   <p class="muted">Primero cuéntanos un poco de ti. Son 4 pasos cortos y quien te atiende aprobará tu cuenta.</p>
+  ${REG.__resume?`<div class="card"><b>Tienes un registro a medias</b><small>Guardamos lo que ya escribiste. ¿Seguimos donde ibas?</small><div class="actions" style="margin-top:8px"><button class="pri" id="rres">Continuar</button><button type="button" id="rnew">Empezar de nuevo</button></div></div>`:''}
   <button class="pri" id="rnext">Empezar</button><button type="button" id="rb">Ya tengo cuenta: entrar</button>`;
-  $('#rb').onclick=login;$('#rnext').onclick=()=>regView(1);return;
+  $('#rb').onclick=login;$('#rnext').onclick=()=>regView(1);
+  if(REG.__resume){$('#rres').onclick=()=>{const st=REG.__resume;REG.__resume=0;regView(st)};$('#rnew').onclick=()=>{const inf=REG.__info;REG={__info:inf};regClear();regView(0)}}
+  return;
  }
  if(step===1){
   app.innerHTML=`${bar(1)}<h2>Tus datos</h2><form id="rf" novalidate>
@@ -804,11 +815,11 @@ async function regView(step){
   const origen=refUrl?'referido':/[?&]s=/.test(location.search)?'sucursal':isInstalled()?'app':'enlace';
   try{
    const d=await api('/api/registro/pedir',{nombre:R.nombre,apellidos:R.apellidos,apodo:R.apodo||'',telefono:R.telefono,provincia:R.provincia,municipio:R.municipio,reparto:R.reparto,calle:R.calle,entre:R.entre,numero:R.numero,cp:R.cp||'',cumple:R.cumple||'',correo:R.correo||'',pin:a,ref:refUrl,origen,acepta:true,terminos:TERMS_V});
-   if(d.auto){const tl0=R.telefono;REG={};return enterWith(tl0,a)}
+   if(d.auto){const tl0=R.telefono;REG={};regClear();return enterWith(tl0,a)}
    const q=d.quien||{},tel=String(q.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
    const msg=`Hola, pedí mi acceso a la app con el teléfono ${String(R.telefono||'').trim()}. Soy ${R.nombre} ${R.apellidos}.`;
    try{localStorage.setItem('cliente-reg-pend',String(R.telefono||''))}catch(e){}
-   REG={};
+   REG={};regClear();
    app.innerHTML=`<h2>¡Solicitud enviada!</h2><p>${d.repetido?'Ya teníamos tu solicitud. ':''}${q.nombre?esc(q.nombre)+' la revisará y te avisará cuando puedas entrar.':'La revisarán y te avisarán cuando puedas entrar.'} Cuando te avisen, entra con tu teléfono y el PIN que acabas de elegir.</p>
    ${n?`<a class="btn gold" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a><small>Así confirmamos que el número es tuyo y vamos más rápido.</small>`:''}
    <button id="rb">Ir a entrar</button>`;
@@ -1002,6 +1013,10 @@ async function forceUpdate(){if(!(await netCanUpdate()))return;try{const r=await
 const provList=()=>{const a=(data.provincias&&data.provincias.activas)||PROVS;return PROVS.filter(p=>a.includes(p))};
 const provSoon=()=>((data.provincias&&data.provincias.pronto)||[]).filter(p=>PROVS.includes(p));
 let form={arts:[blankArt()],nota:'',prov:provGet(),pay:[],step:1};
+const FORMK='cliente-form-borrador';
+(()=>{const d=read(FORMK);if(d&&d.t&&Date.now()-d.t<864e5&&d.f&&Array.isArray(d.f.arts)&&d.f.arts.some(a=>a.nombre||a.enlace)){form={...form,...d.f,arts:d.f.arts.map(a=>({...blankArt(),...a,menu:false}))}}})();
+const formSave=()=>{try{const has=form.arts&&form.arts.some(a=>a.nombre||a.enlace);if(!has&&!form.nota)return write(FORMK,null);write(FORMK,{t:Date.now(),f:{...form,arts:form.arts.map(a=>({...a,foto:'',menu:false}))}})}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)formSave()});addEventListener('pagehide',formSave);
 const PAYM=['Zelle','PayPal','Efectivo USD','Efectivo CUP','Transferencia CUP'];
 /* quién atiende este pedido y cómo cobra: la sucursal fija del cliente, la elegida, la de su provincia o la tienda */
 function payWho(){
@@ -1118,7 +1133,7 @@ if($('#send'))$('#send').onclick=async()=>{
   $('#send').disabled=true;$('#send').textContent='Enviando…';
   try{
    await api('/api/solicitar',{articulos:list.map(a=>{let e=a.enlace.trim();if(e&&!/^https?:\/\//i.test(e))e='https://'+e;return {nombre:a.nombre.trim(),enlace:e,tienda:a.tienda,otra:a.tienda==='Otra'?a.otra.trim():'',cantidad:Math.max(1,parseInt(a.cantidad)||1),detalle:specText(a),foto:a.foto}}),nota:form.nota.trim(),pesoDet:!!form.pesoDet,metodos:form.pay,provincia:data.sucursal?'':form.prov,sucursal:form.suc||''});
-   form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};
+   form={arts:[blankArt()],nota:'',pesoDet:false,prov:form.prov,suc:form.suc,pay:form.pay,step:1};write(FORMK,null);
    say('Solicitud enviada. La tienda te responderá aquí.');location.hash='#solicitudes';refresh();
   }catch(err){
    if(err.status===401){forget();show()}
@@ -1943,7 +1958,7 @@ addEventListener('touchend',e=>{
  const n=ROOTS.indexOf(location.hash)+(dx<0?1:-1);
  if(n>=0&&n<ROOTS.length)location.hash=ROOTS[n];
 },{passive:true});
-function show(){
+function show0(){
  pruneNews();
  syncBrand();
  drawHead();
@@ -1974,6 +1989,33 @@ function show(){
  if(h.startsWith('#pedido-'))return order(+h.slice(8));
  home();
 }
+/* borrador: lo que el cliente escribe no se pierde si minimiza la app, se actualiza la pantalla o el sistema la recarga */
+const DRK='cliente-borrador';
+let DR=(()=>{const d=read(DRK);return d&&d.t&&Date.now()-d.t<864e5?d:{h:'',v:{},t:0}})();
+const drSkip=e=>!e||!e.id||e.type==='password'||e.type==='file'||e.type==='hidden'||/pin|^lp$/i.test(e.id)||e.id==='pdet'&&false;
+function drPut(e){
+ if(drSkip(e))return;
+ const h=location.hash;if(DR.h!==h)DR={h,v:{},t:0};
+ DR.v[e.id]=e.type==='checkbox'||e.type==='radio'?{c:e.checked}:e.value;DR.t=Date.now();write(DRK,DR);
+}
+const drClear=()=>{DR={h:'',v:{},t:0};write(DRK,null)};
+function drRestore(){
+ if(!DR.h||DR.h!==location.hash||!DR.t||Date.now()-DR.t>864e5)return;
+ Object.keys(DR.v).forEach(id=>{
+  const e=document.getElementById(id);if(!e||!app.contains(e)||drSkip(e))return;
+  const v=DR.v[id];
+  if(v&&typeof v==='object'){if(e.checked!==v.c){e.checked=v.c;e.dispatchEvent(new Event('change',{bubbles:true}))}}
+  else if(e.value!==v&&(e.tagName!=='SELECT'||[...e.options].some(o=>o.value===v||o.text===v))){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}
+ });
+}
+function show(){
+ if(DR.h&&DR.h!==location.hash)drClear();
+ show0();
+ try{drRestore()}catch(e){}
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.r!==undefined&&typeof REG==='object'){REG[t.dataset.r]=t.value;regSave()}else if(t&&app&&app.contains(t))drPut(t)},true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&app&&app.contains(t)){if(t.dataset&&t.dataset.r!==undefined){REG[t.dataset.r]=t.value;regSave()}else drPut(t)}},true);
+document.addEventListener('submit',()=>setTimeout(()=>{if(!document.querySelector('form:not([hidden])'))drClear()},1500),true);
 addEventListener('hashchange',show);
 addEventListener('online',()=>refresh());
 document.addEventListener('visibilitychange',()=>{
