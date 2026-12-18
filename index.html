@@ -288,6 +288,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.1',t:'La app en inglés ahora está completa: todas las pantallas, avisos, fechas, Privacidad y términos, Novedades y Pagos se ven en inglés cuando eliges English en Cuenta → Idioma.',to:'cuenta'},
  {v:'2026-12-17.17',t:'Tu factura en CUP sigue la tasa de cambio del día hasta que pagas. Cuando se registra tu primer pago, queda fija con la tasa de ese momento. En cada factura verás una nota que lo explica.',to:'pedidos'},
  {v:'2026-12-17.16',t:'Nuevo tutorial guiado: la primera vez que entras, la app oscurece la pantalla y te señala cada parte (pedido, pagos, novedades y cuenta). Puedes saltarlo y repetirlo desde Cuenta → «Ver el tutorial».',to:'cuenta'},
  {v:'2026-12-17.15',t:'Al pedir puedes elegir el método de envío que prefieres (Aéreo Express, Aéreo Carga o Marítimo). La tienda te confirma el método y el precio en tu factura.',to:'nuevo'},
@@ -692,6 +693,7 @@ const CUBA={'Pinar del Río':['Consolación del Sur','Guane','La Palma','Los Pal
 const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/; wv\)/.test(navigator.userAgent)}catch(e){return false}};
 /* países: código, nombre, prefijo telefónico e idiomas que ofrecemos (por ahora español e inglés) */
 const PAISES=[['CU','Cuba','53'],['US','Estados Unidos','1'],['ES','España','34'],['MX','México','52'],['CA','Canadá','1'],['GY','Guyana','592'],['PA','Panamá','507'],['DO','República Dominicana','1'],['PR','Puerto Rico','1'],['VE','Venezuela','58'],['CO','Colombia','57'],['EC','Ecuador','593'],['PE','Perú','51'],['AR','Argentina','54'],['CL','Chile','56'],['BR','Brasil','55'],['UY','Uruguay','598'],['CR','Costa Rica','506'],['GT','Guatemala','502'],['HN','Honduras','504'],['SV','El Salvador','503'],['NI','Nicaragua','505'],['BZ','Belice','501'],['JM','Jamaica','1'],['BS','Bahamas','1'],['HT','Haití','509'],['TT','Trinidad y Tobago','1'],['FR','Francia','33'],['IT','Italia','39'],['DE','Alemania','49'],['GB','Reino Unido','44'],['PT','Portugal','351'],['NL','Países Bajos','31'],['BE','Bélgica','32'],['CH','Suiza','41'],['SE','Suecia','46'],['RU','Rusia','7'],['UA','Ucrania','380'],['CN','China','86'],['IN','India','91'],['JP','Japón','81'],['KR','Corea del Sur','82'],['AE','Emiratos Árabes','971'],['TR','Turquía','90'],['AU','Australia','61'],['ZA','Sudáfrica','27'],['XX','Otro país','']];
+if(LANG==='en'){try{const dn=new Intl.DisplayNames(['en'],{type:'region'});PAISES.forEach(p=>{p[1]=p[0]==='XX'?'Other country':(dn.of(p[0])||p[1])})}catch(e){}}
 const flag=c=>c==='XX'?'🌐':String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
 const paisDe=c=>PAISES.find(p=>p[0]===c)||PAISES[0];
 /* caja de teléfono: país con bandera, prefijo editable y número. Los datos van en data-r para guardarse como borrador */
@@ -757,7 +759,8 @@ function privView(back,opts){
  opts=opts||{};
  const logged=!!token&&!!data,acc=logged?termsAccepted():TERMS_V;
  const onlyNew=logged&&acc&&opts.nuevo!==false&&termsNew().length&&opts.nuevo;
- const items=onlyNew?termsNew():TERMS,read=termsRead();
+ const tl=x=>LANG==='en'&&typeof TERMS_EN==='object'&&TERMS_EN[x.id]?Object.assign({},x,TERMS_EN[x.id]):x;
+ const items=(onlyNew?termsNew():TERMS).map(tl),read=termsRead();
  const needs=logged&&termsPending();
  const head=onlyNew?`<h2>Lo que cambió 📝</h2><p class="muted">Actualizamos nuestra privacidad y términos. Aquí está <b>solo lo nuevo</b>; el resto sigue igual.</p>`:`<h2>Privacidad y términos</h2><p class="muted">Esto es lo que debes saber, explicado sin letra chiquita. Léelo con calma y cuando quieras.</p>`;
  if(PV.mode==='guide'){
@@ -899,7 +902,7 @@ function orderRow(p,n){const f=p.factura||p.envio;return `<a class="card item" h
 /* provincia y quién atiende en ella */
 /* ---------- cuenta en pausa (lista negra): aviso amable, motivo y forma de apelar ---------- */
 let BLKTEL='',BLKB=null;
-const fechaCorta=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})};
+const fechaCorta=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(LANG==='en'?'en-US':'es',{day:'numeric',month:'long',year:'numeric'})};
 function blkHTML(b,tel,reg){
  BLKTEL=tel;BLKB=b;const ap=b.apel;
  return `<div class="card" id="blk" style="border:1.5px solid #c9a24a"><b>${reg?'🚫 Por ahora no podemos crear tu cuenta':'🚫 Tu cuenta está en pausa'}</b>
@@ -1240,7 +1243,7 @@ let solVerArch=false;
 /* "hoy a las 3:40 p. m." / "mañana a las…" / "el 17/12 a las…" */
 function cuando(iso){
  const d=new Date(iso);if(isNaN(d))return '';
- const h=d.toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'}),a=new Date(),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+ const h=d.toLocaleTimeString(LANG==='en'?'en-US':'es',{hour:'numeric',minute:'2-digit'}),a=new Date(),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
  return (dd<=0?'hoy':dd===1?'mañana':'el '+fdate(iso))+' a las '+h;
 }
 function solView(){
@@ -1406,7 +1409,7 @@ function repShrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL
 const repDevice=()=>{const m=/\(([^)]*)\)/.exec(navigator.userAgent||'');return ((m?m[1]:'')+' · '+screen.width+'x'+screen.height).slice(0,120)};
 let repList=null;
 const repItems=list=>list.map(r=>`<div class="card"><b>${esc(r.categoria)}</b> <small>${repFd(r.fecha)} · ${esc(REP_ST[r.estado]||r.estado)}</small><p style="margin:6px 0;white-space:pre-wrap">${esc(r.texto)}</p>${r.resp?`<div class="note"><b>Respuesta</b><span style="display:block;white-space:pre-wrap">${esc(r.resp)}</span></div>${r.valor?`<small>Tu valoración: ${r.valor==='up'?'👍':'👎'}</small>`:`<small>¿Te sirvió la respuesta?</small><div class="seg"><button type="button" data-v="up:${esc(r.id)}">👍 Sí</button><button type="button" data-v="down:${esc(r.id)}">👎 No</button></div>`}`:''}</div>`).join('')||'<div class="card">Todavía no has enviado ninguno.</div>';
-const repFd=s=>{try{return new Date(s).toLocaleDateString('es',{day:'numeric',month:'short'})}catch(e){return ''}};
+const repFd=s=>{try{return new Date(s).toLocaleDateString(LANG==='en'?'en-US':'es',{day:'numeric',month:'short'})}catch(e){return ''}};
 async function repView(){
  app.innerHTML=`<h2>Comentarios y reportes</h2>
  <p class="muted">Cuéntanos un error, una idea, una queja o una pregunta. Lo recibe directamente el dueño y te responde aquí. Va con tu nombre y teléfono.</p>
@@ -1992,7 +1995,7 @@ function pay(){
  app.innerHTML=`<h2>Cómo pagar</h2>
  <p>Por pagar: <b>${esc(estilo().moneda==='CUP'&&data.datos.debeCup?data.datos.debeCup:data.datos.debe)}</b></p>
  <a class="card go" href="#fondo"><div><span>Tu fondo</span><b>${esc((data.datos.fondo||{}).texto||'0.00 USD')}</b></div></a>
- ${ct&&ct.tasa?`<div class="card"><small>Tasa de ${esc(ct.nombre)}</small><b>1 USD = ${esc(String(ct.tasa))} CUP</b>${ct.tasaFecha?`<small>Actualizada ${esc(new Date(ct.tasaFecha).toLocaleDateString('es',{day:'numeric',month:'long'}))}</small>`:''}</div>`:''}
+ ${ct&&ct.tasa?`<div class="card"><small>Tasa de ${esc(ct.nombre)}</small><b>1 USD = ${esc(String(ct.tasa))} CUP</b>${ct.tasaFecha?`<small>Actualizada ${esc(new Date(ct.tasaFecha).toLocaleDateString(LANG==='en'?'en-US':'es',{day:'numeric',month:'long'}))}</small>`:''}</div>`:''}
  <h3>Formas de pago</h3>
  ${list.map((c,i)=>`<div class="card"><b>${esc(c.metodo)}</b><pre>${esc(c.info)}</pre><button data-c="${i}">Copiar datos</button></div>`).join('')||'<div class="card">Pregunta a la tienda por las formas de pago.</div>'}
  <p class="muted">Cuando pagues, envía el comprobante por WhatsApp. ${ct?esc(ct.nombre):'La tienda'} marcará tu pago al confirmarlo.</p>
@@ -2010,14 +2013,14 @@ const saveNews=()=>write('cliente-novedades',news);
 /* hace cuánto ocurrió algo */
 function ago(iso){
  const t=Date.parse(iso);if(!t)return fdate(iso);
- const m=Math.floor((Date.now()-t)/6e4);
- if(m<1)return 'Hace un momento';
- if(m<60)return `Hace ${m} minuto${m>1?'s':''}`;
+ const en=LANG==='en',m=Math.floor((Date.now()-t)/6e4);
+ if(m<1)return en?'Just now':'Hace un momento';
+ if(m<60)return en?`${m} minute${m>1?'s':''} ago`:`Hace ${m} minuto${m>1?'s':''}`;
  const h=Math.floor(m/60);
- if(h<24)return `Hace ${h} hora${h>1?'s':''}`;
+ if(h<24)return en?`${h} hour${h>1?'s':''} ago`:`Hace ${h} hora${h>1?'s':''}`;
  const d=Math.floor(h/24);
- if(d===1)return 'Ayer';
- if(d<7)return `Hace ${d} días`;
+ if(d===1)return en?'Yesterday':'Ayer';
+ if(d<7)return en?`${d} days ago`:`Hace ${d} días`;
  return fdate(iso);
 }
 /* leída = archivada: al marcarla pasa a "Archivo (Leídas)" */
