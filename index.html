@@ -292,6 +292,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-19.1',t:'📍 ¡Ya llegamos a La Habana! Tenemos sucursal allí: tus familiares y amigos de La Habana ya pueden crear su cuenta y recibir sus pedidos.',to:'direcciones'},
  {v:'2026-12-18.16',t:'Nuevo: al crear tu cuenta, cuando eliges tu provincia y municipio te decimos qué sucursal te atiende y dónde queda su punto de atención.',to:'cuenta'},
  {v:'2026-12-18.15',t:'Nuevo: «Lo que viene» ahora agrupa lo que ya existe por temas (pedidos, pagos, cuenta, sucursal…) y cada cosa que viene indica de qué trata.',to:'cuenta'},
  {v:'2026-12-18.14',t:'Nuevo: si tu app de Android está desactualizada y deja de revisar tus pedidos, te saldrá un aviso para que la abras con internet y la actualices.',to:'cuenta'},
@@ -1553,6 +1554,7 @@ function lqvView(){
  const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  const soon=LQV.pronto.map(x=>`<div class="card"><span class="chip" style="display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#f1ead2;color:#5e4a12;margin-bottom:6px">${esc(x[3])}</span><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
+ ${(()=>{const pv=((data&&data.provincias&&data.provincias.activas)||[]);return pv.length?`<div class="card"><b>🗺️ Dónde llegamos</b><small>Ahora atendemos en: ${esc(pv.join(' · '))}</small></div>`:''})()}
  <h3>✅ Ya disponible</h3>${LQV.ya.map((g,k)=>`<details class="card" ${k===0?'open':''}><summary><b>${esc(g.t)}</b> <small>(${g.l.length})</small></summary>${li(g.l)}</details>`).join('')}<h3>⏳ En camino</h3>${soon}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
 /* agenda de direcciones: la dirección que eliges en cada pedido decide quién lo atiende */
 const DIRK=8;
