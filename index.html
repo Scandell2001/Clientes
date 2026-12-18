@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.13',t:'Nuevo: ¿te mudaste o cambiaste de idea? En tu pedido, antes de que salga hacia Cuba, toca «Cambiar la dirección de entrega» y elige otra de tus direcciones.',to:'pedidos'},
  {v:'2026-12-18.12',t:'Nuevo: la app de Android se llama ahora «Mis Pedidos», un nombre igual para todos. Dentro de la app sigues viendo el nombre de tu sucursal.',to:'cuenta'},
  {v:'2026-12-18.11',t:'Nuevo: en Mi cuenta puedes descargar la app de Android (o ver cómo instalarla en iPhone).',to:'cuenta'},
  {v:'2026-12-18.10',t:'Nuevo: en Mi cuenta → «Mi sucursal» ves el contacto y la ubicación de quien te atiende. Si tu sucursal cambia de lugar o de contacto, te avisamos con el motivo.',to:'cuenta'},
@@ -594,6 +595,8 @@ function changes(a,b){
  if(b.datos.vip&&a.datos.vip&&JSON.stringify((b.datos.vip.tarifas||[]).map(x=>x.tuya))!==JSON.stringify((a.datos.vip.tarifas||[]).map(x=>x.tuya)))out.push({t:'Tu tarifa por libra cambió. Mírala en tu panel.',to:'vip'});
  {const ma=a.sucursal&&a.sucursal.mudanza&&a.sucursal.mudanza.id,mb=b.sucursal&&b.sucursal.mudanza&&b.sucursal.mudanza.id;
   if(mb&&mb!==ma){const q=b.sucursal,tl=(q.punto&&q.punto.telefono)||q.telefono||'';out.push({t:'📍 Tu sucursal cambió de lugar o de contacto',m:(q.mudanza.motivo||'')+(tl?' · '+tl:''),to:'sucursal'})}}
+ {const od=new Map((a.dirCambios||[]).map(x=>[x.pedido+x.fecha,x.estado]));
+  for(const x of b.dirCambios||[]){const was=od.get(x.pedido+x.fecha);if(was==='pendiente'&&x.estado!=='pendiente'){const q=b.datos.pedidos.find(z=>z.factura&&z.factura.numero===x.pedido);out.push({t:x.estado==='aplicada'?`Pedido ${x.pedido}: ya cambiamos la dirección de entrega`:`Pedido ${x.pedido}: no pudimos cambiar la dirección de entrega`,k:q?key(q):undefined,to:q?undefined:'pedidos'})}}}
  const og=new Set((a.datos.regalos||[]).map(g=>g.fecha+g.titulo));
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:g.sorpresa?'Va una sorpresa junto a tu pedido':`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
  const oi=new Set((a.datos.mensajes||[]).map(m=>m.id));
@@ -2013,6 +2016,19 @@ function removeBind(p,n){
   say(b.dataset.rm==='part'?'Pedido limpio. Queda la factura de envío.':'Quitado. Lo encuentras en Archivados.');location.hash='#pedidos';
  };
 }
+/* cambiar la dirección de entrega de un pedido que todavía no va en camino a Cuba */
+function dirBox(p){
+ if(!p.factura||p.cancelado||p.paso>=4)return '';
+ const num=p.factura.numero,mine=(data.dirCambios||[]).filter(x=>x.pedido===num),last=mine[0],pend=last&&last.estado==='pendiente';
+ const st=last?(pend?`<p class="note">⏳ Pediste cambiar la entrega a: <b>${esc(last.entrega.direccion||'')}</b>. Te avisamos cuando lo apliquemos.</p>`:last.estado==='aplicada'?`<p class="note">✅ La dirección de entrega se cambió a: <b>${esc(last.entrega.direccion||'')}</b>.</p>`:`<p class="note">No pudimos cambiar la dirección${last.resp?': '+esc(last.resp):'.'}</p>`):'';
+ const l=addrBook();
+ if(!l.length)return st;
+ return `${st}<details class="card" id="dirbox"><summary><b>📍 Cambiar la dirección de entrega</b></summary><small>Puedes cambiarla hasta que el pedido salga hacia Cuba.</small><label for="dpsel">Nueva dirección</label><select id="dpsel">${l.map(x=>`<option value="${esc(x.id)}">${esc(x.etiqueta)} · ${esc(x.municipio||x.provincia||'')}</option>`).join('')}</select><label for="dpnota">Nota (opcional)</label><input id="dpnota" maxlength="200" placeholder="Ej.: me mudé esta semana"><button type="button" id="dpgo" class="btn" style="margin-top:8px">Pedir el cambio</button><small>Revisamos tu solicitud y te avisamos. Puedes añadir o editar direcciones en Mi cuenta → Mis direcciones.</small></details>`;
+}
+function dirBind(p){
+ const b=$('#dpgo');if(!b)return;
+ b.onclick=async()=>{b.disabled=true;try{await api('/api/pedido/direccion',{pedido:p.factura.numero,direccion:$('#dpsel').value,nota:$('#dpnota').value});say('Listo, pedimos el cambio.');await refresh()}catch(e){say(e.message)}b.disabled=false};
+}
 function order(n){
  const p=data.datos.pedidos[n];
  if(!p){location.hash='';return}
@@ -2022,6 +2038,7 @@ function order(n){
  ${p.demora?`<p class="note">${esc(p.demora)}</p>`:''}
  ${p.rastreo?`<p class="note">Rastreo: ${esc(p.rastreo)}</p>`:''}
  ${p.detalle?`<p class="note">${esc(p.detalle)}</p>`:''}
+ ${dirBox(p)}
  ${compBox(p,n)}
  ${reviewBox(p,n)}
  ${clarBox(p)}${payBox(p,n)}
@@ -2030,7 +2047,7 @@ function order(n){
  ${removeBox(p)}
  ${wa(`Hola, soy ${data.datos.nombre}. Tengo una consulta sobre el pedido ${f.numero}.`)}
  <a class="btn" href="#pedidos">Volver a mis pedidos</a>`;
- reviewBind(p,n);compBind(p,n);payBind();removeBind(p,n);
+ reviewBind(p,n);compBind(p,n);payBind();removeBind(p,n);dirBind(p);
 }
 function pay(){
  const ct=data.sucursal,list=(data.tienda.cuentas||[]).map(c=>ct&&/^Transferencia/.test(c.metodo)?{...c,info:c.info+`\nDespués de transferir, avisa a ${ct.nombre}: ${ct.telefono||''}`}:c);
