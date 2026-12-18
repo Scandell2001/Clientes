@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin internet. Los datos no pasan por aqui.
-const V='cliente-v100';
+const V='cliente-v101';
 const FILES=['./','index.html','config.js','i18n.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-192.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('cliente-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
@@ -15,3 +15,6 @@ self.addEventListener('fetch',e=>{{const u0=new URL(e.request.url);if(u0.searchP
   return fresh;
  }));
 });
+/* avisos al teléfono (Web Push sin texto) */
+self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Mis Pedidos',{body:'Tienes novedades. Toca para verlas.',icon:'icon-192.png',badge:'icon-192.png',tag:'cli-aviso',renotify:true})));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus' in c)return c.focus()}return self.clients.openWindow('./')}))});

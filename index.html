@@ -292,6 +292,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-19.2',t:'Ya puedes recibir avisos en tu teléfono, también en iPhone: en Cuenta → «Avisos en el teléfono» actívalos y te avisamos cuando tu pedido cambie o te responda tu sucursal, aunque la app esté cerrada. En iPhone, primero instala la app en la pantalla de inicio.',to:'cuenta'},
  {v:'2026-12-19.1',t:'📍 ¡Ya llegamos a La Habana! Tenemos sucursal allí: tus familiares y amigos de La Habana ya pueden crear su cuenta y recibir sus pedidos.',to:'direcciones'},
  {v:'2026-12-18.16',t:'Nuevo: al crear tu cuenta, cuando eliges tu provincia y municipio te decimos qué sucursal te atiende y dónde queda su punto de atención.',to:'cuenta'},
  {v:'2026-12-18.15',t:'Nuevo: «Lo que viene» ahora agrupa lo que ya existe por temas (pedidos, pagos, cuenta, sucursal…) y cada cosa que viene indica de qué trata.',to:'cuenta'},
@@ -1548,14 +1549,14 @@ const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
 /* «Lo que viene»: foto de lo que ya existe y de lo que se está preparando */
-const LQV={ya:[{t:"🛍️ Pedidos",l:[["✈️","Método de envío","Eliges el que prefieres al hacer tu pedido."],["⚖️","Peso detallado","Pide el peso de cada artículo en tu factura de envío."],["💬","Notas traducidas","Lo que escribas en inglés llega traducido a la tienda."],["📍","Cambiar la dirección de un pedido","Hasta que salga hacia Cuba, puedes pedir otra dirección de entrega desde tu pedido."]]},{t:"💳 Pagos",l:[["💳","Pagos desde el extranjero","PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba."]]},{t:"👤 Mi cuenta",l:[["📍","Mis direcciones","Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido."],["🌍","Registro desde otros países","Tu país, su prefijo y tu bandera."],["📱","Tus datos no se pierden","Registro, datos y pedidos a medias se conservan."]]},{t:"🏬 Mi sucursal",l:[["🧭","Tu sucursal al registrarte","Al crear tu cuenta te decimos qué sucursal te atiende en tu provincia y dónde queda su punto de atención."],["🏬","Mi sucursal","En Mi cuenta ves el contacto y la ubicación de quien te atiende. Si se muda o cambia de contacto, te avisamos con el motivo."]]},{t:"⭐ Niveles y regalos",l:[["⭐","Niveles VIP, VIP Pro y Socio","Sube de nivel con tus compras y tus amigos activos."],["🤝","Comisión para Socios","Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo."],["🎁","Regalos y sorpresas","Los regalos llevan nombre, y algunos viajan junto a tu pedido como sorpresa."]]},{t:"🧭 La app",l:[["🔦","Tutorial guiado","Un paseo rápido por la app al entrar por primera vez; lo repites desde Cuenta."],["🌐","App en inglés","Cuenta → Idioma. Español e inglés, con sugerencia según tu país."],["🧹","Inicio más limpio","Menos cosas a la vista y un solo botón dorado por pantalla."],["📲","App de Android y avisos","Descárgala desde Mi cuenta: te avisa con sonido de tus pedidos aunque esté cerrada. En iPhone, añádela a la pantalla de inicio."]]}],
- pronto:[["📲","Avisos en iPhone","Que tu iPhone también te avise de tus pedidos con la app cerrada.","Avisos y notificaciones"]]};
+const LQV={ya:[{t:"🛍️ Pedidos",l:[["✈️","Método de envío","Eliges el que prefieres al hacer tu pedido."],["⚖️","Peso detallado","Pide el peso de cada artículo en tu factura de envío."],["💬","Notas traducidas","Lo que escribas en inglés llega traducido a la tienda."],["📍","Cambiar la dirección de un pedido","Hasta que salga hacia Cuba, puedes pedir otra dirección de entrega desde tu pedido."]]},{t:"💳 Pagos",l:[["💳","Pagos desde el extranjero","PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba."]]},{t:"👤 Mi cuenta",l:[["📍","Mis direcciones","Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido."],["🌍","Registro desde otros países","Tu país, su prefijo y tu bandera."],["📱","Tus datos no se pierden","Registro, datos y pedidos a medias se conservan."]]},{t:"🏬 Mi sucursal",l:[["🧭","Tu sucursal al registrarte","Al crear tu cuenta te decimos qué sucursal te atiende en tu provincia y dónde queda su punto de atención."],["🏬","Mi sucursal","En Mi cuenta ves el contacto y la ubicación de quien te atiende. Si se muda o cambia de contacto, te avisamos con el motivo."]]},{t:"⭐ Niveles y regalos",l:[["⭐","Niveles VIP, VIP Pro y Socio","Sube de nivel con tus compras y tus amigos activos."],["🤝","Comisión para Socios","Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo."],["🎁","Regalos y sorpresas","Los regalos llevan nombre, y algunos viajan junto a tu pedido como sorpresa."]]},{t:"🧭 La app",l:[["🔦","Tutorial guiado","Un paseo rápido por la app al entrar por primera vez; lo repites desde Cuenta."],["🌐","App en inglés","Cuenta → Idioma. Español e inglés, con sugerencia según tu país."],["🔔","Avisos en el teléfono","Cuenta → Avisos en el teléfono. Tu teléfono te avisa cuando tu pedido cambie o te responda tu sucursal, aunque la app esté cerrada. En iPhone funciona con la app instalada en la pantalla de inicio."],["🧹","Inicio más limpio","Menos cosas a la vista y un solo botón dorado por pantalla."],["📲","App de Android y avisos","Descárgala desde Mi cuenta: te avisa con sonido de tus pedidos aunque esté cerrada. En iPhone, añádela a la pantalla de inicio."]]}],
+ pronto:[]};
 function lqvView(){
  const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  const soon=LQV.pronto.map(x=>`<div class="card"><span class="chip" style="display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#f1ead2;color:#5e4a12;margin-bottom:6px">${esc(x[3])}</span><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
  ${(()=>{const pv=((data&&data.provincias&&data.provincias.activas)||[]);return pv.length?`<div class="card"><b>🗺️ Dónde llegamos</b><small>Ahora atendemos en: ${esc(pv.join(' · '))}</small></div>`:''})()}
- <h3>✅ Ya disponible</h3>${LQV.ya.map((g,k)=>`<details class="card" ${k===0?'open':''}><summary><b>${esc(g.t)}</b> <small>(${g.l.length})</small></summary>${li(g.l)}</details>`).join('')}<h3>⏳ En camino</h3>${soon}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
+ <h3>✅ Ya disponible</h3>${LQV.ya.map((g,k)=>`<details class="card" ${k===0?'open':''}><summary><b>${esc(g.t)}</b> <small>(${g.l.length})</small></summary>${li(g.l)}</details>`).join('')}<h3>⏳ En camino</h3>${soon||'<div class="card"><small>Por ahora todo lo que teníamos previsto ya está disponible. Si echas algo en falta, cuéntaselo a tu sucursal.</small></div>'}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
 /* agenda de direcciones: la dirección que eliges en cada pedido decide quién lo atiende */
 const DIRK=8;
 function addrBook(){
@@ -1657,6 +1658,7 @@ function accountView(){
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  ${data.sucursal?'<a class="card go" href="#sucursal"><div><b>🏬 Mi sucursal</b><small>Contacto y ubicación de quien te atiende</small></div></a>':''}
  ${apkCard()}
+ ${window.Nativo?'':'<div class="card" id="pushbox"></div>'}
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
  <a class="card go" href="#" id="tourAgain"><div><b>🔦 Ver el tutorial</b><small>Aprende la app paso a paso, por temas</small></div></a>
  <div class="card"><b>🌐 Idioma / Language</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button type="button" style="width:100%;margin:0" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" style="width:100%;margin:0" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
@@ -1696,7 +1698,29 @@ function accountView(){
  };
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
+ if($('#pushbox'))pushBox();
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
+}
+/* avisos en el teléfono (iPhone con la app instalada, Chrome): el servidor avisa sin texto y la app muestra «Tienes novedades» */
+const IOSP=/iPhone|iPad|iPod/.test(navigator.userAgent),STANDP=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const u8p=t=>{const p='='.repeat((4-t.length%4)%4),r=atob((t+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushBox(){
+ const b=$('#pushbox');if(!b)return;
+ const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ if(!ok){b.innerHTML=IOSP&&!STANDP?'<b>🔔 Avisos en el teléfono</b><small>Para recibir avisos en tu iPhone, primero instala la app: en Safari toca <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Ábrela desde ese icono, entra y vuelve aquí a activarlos.</small>':'<b>🔔 Avisos en el teléfono</b><small>Este navegador no permite avisos. Prueba con Chrome o instala la app de Android.</small>';return}
+ let sub=null;try{sub=await Promise.race([navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()),new Promise(r=>setTimeout(()=>r(null),2000))])}catch(e){}
+ const on=!!sub&&Notification.permission==='granted';
+ b.innerHTML=`<b>🔔 Avisos en el teléfono</b><small>${on?'Activados ✓ Te avisamos cuando tu pedido cambie o responda tu sucursal, aunque la app esté cerrada.':Notification.permission==='denied'?'Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → esta app.':'Recibe un aviso cuando tu pedido cambie o te responda tu sucursal, aunque la app esté cerrada.'}</small><div style="margin-top:10px"><button class="${on?'ghost':'pri'}" id="pushgo">${on?'Apagar los avisos':'Activar los avisos'}</button></div>`;
+ $('#pushgo').onclick=async()=>{
+  try{
+   if(on){await api('/api/push/baja',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();say('Avisos apagados.');return pushBox()}
+   if(await Notification.requestPermission()!=='granted'){say('No diste permiso para los avisos.');return pushBox()}
+   const k=await api('/api/push/clave'),r=await navigator.serviceWorker.ready;
+   const s2=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8p(k.clave)});
+   await api('/api/push',{endpoint:s2.endpoint});say('¡Listo! Los avisos están activados.');
+  }catch(e){say('No se pudieron activar los avisos: '+(e&&e.message||e))}
+  pushBox();
+ };
 }
 function apkCard(){
  if(window.Nativo)return '';
