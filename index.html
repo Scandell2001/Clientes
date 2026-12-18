@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.8',t:'Al tocar un aviso de la barra del teléfono, la app abre esa novedad y te lleva al lugar del cambio (resaltándolo). Actualiza la APK para tenerlo.',to:'cuenta'},
  {v:'2026-12-18.7',t:'Los avisos del teléfono ahora salen solo cuando la app está cerrada; con la app abierta los ves en Novedades. Y al tocar una novedad, el botón se resalta aunque la novedad sea antigua.',to:'cuenta'},
  {v:'2026-12-18.6',t:'Ahora los regalos pueden traer un nombre especial, y si te preparamos una sorpresa verás en tu pedido que va una sorpresa junto con él.',to:'regalos'},
  {v:'2026-12-18.5',t:'Inicio más limpio: ahora solo ves «Hacer un pedido» en dorado, y si tienes muchos avisos se muestran los 3 primeros con «Ver más».'},
@@ -2248,6 +2249,15 @@ async function bgCheck(){
  try{Nativo.listo()}catch(e){}
 }
 if(BG&&window.Nativo&&Nativo.aviso)setTimeout(bgCheck,100);
+/* al tocar un aviso de la barra del teléfono, la APK abre la app con ?n=<texto del aviso>: se abre esa novedad (y se resalta lo que cambió) */
+{const NQ=(()=>{try{return new URLSearchParams(location.search).get('n')||''}catch(e){return ''}})();
+ if(NQ&&!BG){const t0=Date.now();const run=()=>{
+  const n=(news||[]).find(x=>x.t===NQ||(NQ.length>=40&&String(x.t).startsWith(NQ)));
+  if(n&&location.hash==='#novedades'&&document.querySelector('.nw')&&!document.querySelector('.nw[data-id="'+n.id+'"]')){newsTab=n.a?'archivo':'nuevas';newsView();drawTabs()}
+  const w=n&&document.querySelector('.nw[data-id="'+n.id+'"] .nc');
+  if(w){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}w.click();return}
+  if(Date.now()-t0<(locked?60000:8000))setTimeout(run,300)};
+  setTimeout(run,600)}}
 setInterval(()=>{if(BG||document.hidden||locked||!token||busy||!NET.on)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;refresh()},120000);
 /* sesiones anteriores a esta versión no tienen PIN guardado en el teléfono */
 if(token&&canLock&&lockSecs()&&!read('cliente-lock')){forget()}
