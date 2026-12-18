@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.11',t:'Nuevo: en Mi cuenta puedes descargar la app de Android (o ver cómo instalarla en iPhone).',to:'cuenta'},
  {v:'2026-12-18.10',t:'Nuevo: en Mi cuenta → «Mi sucursal» ves el contacto y la ubicación de quien te atiende. Si tu sucursal cambia de lugar o de contacto, te avisamos con el motivo.',to:'cuenta'},
  {v:'2026-12-18.9',t:'El resalte de un botón ahora es más breve: un solo latido.'},
  {v:'2026-12-18.8',t:'Al tocar un aviso de la barra del teléfono, la app abre esa novedad y te lleva al lugar del cambio (resaltándolo). Actualiza la APK para tenerlo.',to:'cuenta'},
@@ -1637,6 +1638,7 @@ function accountView(){
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  ${data.sucursal?'<a class="card go" href="#sucursal"><div><b>🏬 Mi sucursal</b><small>Contacto y ubicación de quien te atiende</small></div></a>':''}
+ ${apkCard()}
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
  <a class="card go" href="#" id="tourAgain"><div><b>🔦 Ver el tutorial</b><small>Aprende la app paso a paso, por temas</small></div></a>
  <div class="card"><b>🌐 Idioma / Language</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button type="button" style="width:100%;margin:0" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" style="width:100%;margin:0" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
@@ -1677,6 +1679,13 @@ function accountView(){
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
+}
+function apkCard(){
+ if(window.Nativo)return '';
+ const ua=navigator.userAgent||'';
+ if(!/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 App de Android</b><small>Instálala para abrirla más rápido y recibir avisos con sonido aunque esté cerrada.</small><a class="btn" href="Scandell-Cliente.apk" download style="display:block;text-align:center;margin-top:8px">Descargar la app</a><small>Al abrir el archivo, Android puede pedirte permitir «instalar apps de esta fuente»: acepta y toca Instalar.</small></div>`;
+ if(/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 Instalar en iPhone</b><small>En Safari toca Compartir (el cuadro con la flecha) y elige «Añadir a pantalla de inicio». Así la usas como una app.</small></div>`;
+ return '';
 }
 function sucursalView(){
  const s=data.sucursal;
@@ -2373,7 +2382,7 @@ function tourGo(i){
  d.querySelector('b').textContent=tourT(st.t);d.querySelector('p').textContent=tourT(st.x);
  d.querySelector('.tback').hidden=i===0;d.querySelector('.tskip').hidden=i===TOUR.length-1;
  d.querySelector('.tgo').textContent=i===TOUR.length-1?'Entendido':(i===0?'Empezar':'Siguiente');
- setTimeout(tourPlace,st.home||st.go?450:30);
+ setTimeout(()=>{window.__tourStep=1;tourPlace()},st.home||st.go?450:30);
  setTimeout(()=>{try{d.querySelector('.tgo').focus()}catch(e){}},60);
 }
 function tourPlace(keep){
@@ -2381,13 +2390,16 @@ function tourPlace(keep){
  const st=TOUR[tourI],sp=d.querySelector('.tsp'),card=d.querySelector('.tcard');
  const el=st.sel?document.querySelector(st.sel):null;
  if(el&&el.offsetParent!==null){
-  if(window.__tourFirst&&keep!==true){el.scrollIntoView({block:'center'});window.__tourFirst=0}
+  if(window.__tourFirst&&keep!==true){el.scrollIntoView({block:'center',behavior:'instant'});window.__tourFirst=0}
   /* la app puede estar ampliada con «zoom» (tamaño de letra): se mide con una pieza de prueba para que el recuadro caiga exactamente sobre el campo o el botón */
   let pr=d.querySelector('.tpr');if(!pr){pr=document.createElement('div');pr.className='tpr';pr.style.cssText='position:absolute;left:100px;top:100px;width:100px;height:100px;opacity:0;pointer-events:none';d.appendChild(pr)}
   const q=pr.getBoundingClientRect(),k=q.width/100||1,ox=q.left-100*k,oy=q.top-100*k,cx=v=>(v-ox)/k,cy=v=>(v-oy)/k;
   const r=el.getBoundingClientRect(),pad=4,rad=getComputedStyle(el).borderRadius;
+  const stepMove=window.__tourStep;window.__tourStep=0;
   sp.classList.remove('none');
   sp.style.cssText=`left:${cx(r.left-pad)}px;top:${cy(r.top-pad)}px;width:${(r.width+pad*2)/k}px;height:${(r.height+pad*2)/k}px;border-radius:calc(${rad&&rad!=='0px'?rad:'10px'} + ${pad}px)`;
+  /* salto limpio entre pasos: solo se desliza al cambiar de paso; los reajustes por scroll o cambios de pantalla no se animan */
+  if(!stepMove)sp.style.transition='none';
   const ch=card.offsetHeight*k,below=r.bottom+pad+14,room=innerHeight-below;
   card.style.top=cy(room>=ch+12?below:Math.max(12,r.top-pad-14-ch))+'px';
  }else{
