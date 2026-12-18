@@ -90,7 +90,7 @@ public class Principal extends Activity {
 
   /** Funciones que la web puede llamar como Nativo.algo(). */
   final class Puente {
-    @JavascriptInterface public int version() { return 3; }
+    @JavascriptInterface public int version() { return 4; }
     /** "si": avisos activos; "permiso": los quiere pero Android no los deja; "no": apagados. */
     @JavascriptInterface public String estado() {
       if (!Revisa.activo(Principal.this)) return "no";
