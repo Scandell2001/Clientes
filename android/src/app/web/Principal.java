@@ -63,7 +63,7 @@ public class Principal extends Activity {
     });
     web.loadUrl(destino(getIntent()));
   }
-  private String destino(Intent i) { String ir = i == null ? null : i.getStringExtra("ir"); return INICIO + (ir != null && ir.matches("#[a-z]+") ? ir : ""); }
+  private String destino(Intent i) { String ir = i == null ? null : i.getStringExtra("ir"); String n = i == null ? null : i.getStringExtra("n"); return INICIO + (n != null && !n.isEmpty() ? "?n=" + Uri.encode(n) : "") + (ir != null && ir.matches("#[a-z]+") ? ir : ""); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (web != null) web.loadUrl(destino(i)); }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) {
     if (q == 9) { Revisa.poner(this, r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED); }

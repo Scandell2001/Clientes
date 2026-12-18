@@ -131,7 +131,10 @@ public class Revisa extends JobService {
   static void mostrar(Context c, String titulo, String texto) {
     NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Avisos de la tienda", NotificationManager.IMPORTANCE_DEFAULT));
-    PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("ir", "#novedades"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    int rc = (int) (System.nanoTime() & 0x7fffffff);
+    String n1 = texto == null ? "" : texto.split("\n")[0];
+    if (n1.length() > 120) n1 = n1.substring(0, 120);
+    PendingIntent pi = PendingIntent.getActivity(c, rc, new Intent(c, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("ir", "#novedades").putExtra("n", n1), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     android.content.SharedPreferences sp = c.getSharedPreferences("avisos", 0);
     String nombre = sp.getString("marca_nombre", "");
     Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
