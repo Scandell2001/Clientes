@@ -234,6 +234,9 @@ body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>butto
 #tour .tbtn .tskip{background:none;border:0;box-shadow:none;flex:none;white-space:nowrap;color:#6d6248;text-decoration:underline;padding:0 8px;min-width:0;width:auto}
 #tour .tbtn .tgo{margin-left:auto}
 @media (prefers-reduced-motion:reduce){#tour .tsp{transition:none}}
+@keyframes hlpz{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(212,160,23,0)}25%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(212,160,23,.4)}50%{transform:scale(.99)}75%{transform:scale(1.05);box-shadow:0 0 0 5px rgba(212,160,23,.3)}}
+.hlp{animation:hlpz 1.1s ease-in-out 2;position:relative;z-index:2}
+@media (prefers-reduced-motion:reduce){.hlp{animation:none;outline:3px solid #d4a017;outline-offset:2px}}
 </style>
 </head>
 <body>
@@ -288,10 +291,12 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
- {v:'2026-12-18.2',t:'Tutoriales por capítulos: en Cuenta → «Ver el tutorial» eliges Recorrido general, Cómo hacer un pedido, Cómo pagar y avisar tu pago, o Tu cuenta. Además el señalador ahora sigue a cada elemento aunque la pantalla cambie.',to:'cuenta'},
+ {v:'2026-12-18.4',t:'Los avisos del teléfono ahora se revisan cada 2 a 5 minutos (antes de 3 a 8), y con la app abierta la app mira los cambios cada 2 minutos. Actualiza la APK para tenerlo.',to:'cuenta'},
+ {v:'2026-12-18.3',t:'Cuando abres una novedad que habla de un botón o una pestaña en concreto, la app te lleva ahí y lo resalta un momento con un pequeño zoom para que veas dónde está el cambio. Prueba con la novedad de los tutoriales.',to:'cuenta',hl:'#tourAgain'},
+ {v:'2026-12-18.2',to:'cuenta',hl:'#tourAgain',t:'Tutoriales por capítulos: en Cuenta → «Ver el tutorial» eliges Recorrido general, Cómo hacer un pedido, Cómo pagar y avisar tu pago, o Tu cuenta. Además el señalador ahora sigue a cada elemento aunque la pantalla cambie.',to:'cuenta'},
  {v:'2026-12-18.1',t:'La app en inglés ahora está completa: todas las pantallas, avisos, fechas, Privacidad y términos, Novedades y Pagos se ven en inglés cuando eliges English en Cuenta → Idioma.',to:'cuenta'},
  {v:'2026-12-17.17',t:'Tu factura en CUP sigue la tasa de cambio del día hasta que pagas. Cuando se registra tu primer pago, queda fija con la tasa de ese momento. En cada factura verás una nota que lo explica.',to:'pedidos'},
- {v:'2026-12-17.16',t:'Nuevo tutorial guiado: la primera vez que entras, la app oscurece la pantalla y te señala cada parte (pedido, pagos, novedades y cuenta). Puedes saltarlo y repetirlo desde Cuenta → «Ver el tutorial».',to:'cuenta'},
+ {v:'2026-12-17.16',to:'cuenta',hl:'#tourAgain',t:'Nuevo tutorial guiado: la primera vez que entras, la app oscurece la pantalla y te señala cada parte (pedido, pagos, novedades y cuenta). Puedes saltarlo y repetirlo desde Cuenta → «Ver el tutorial».',to:'cuenta'},
  {v:'2026-12-17.15',t:'Al pedir puedes elegir el método de envío que prefieres (Aéreo Express, Aéreo Carga o Marítimo). La tienda te confirma el método y el precio en tu factura.',to:'nuevo'},
  {v:'2026-12-17.14',t:'Al crear tu cuenta puedes escribir el teléfono de quien te invitó (es opcional). Si entras por un enlace de invitación todo sigue igual.',to:'nuevo'},
  {v:'2026-12-17.13',t:'Notas traducidas: si usas la app en inglés, lo que escribas en las notas de tu pedido llega a la tienda también en español (traducción automática; la tienda siempre ve tu texto original).',to:'nuevo'},
@@ -339,7 +344,7 @@ function appNews(){
  const seen=read('cliente-app-ver');
  if(seen===APP_V)return;
  if(token&&seen!==APP_V){
-  const now=new Date().toISOString(),add=APP_NEWS.filter(x=>!seen||x.v>seen).map(x=>({id:nid(),t:x.t,to:x.to,app:true,d:now,r:false}));
+  const now=new Date().toISOString(),add=APP_NEWS.filter(x=>!seen||x.v>seen).map(x=>({id:nid(),t:x.t,to:x.to,hl:x.hl,app:true,d:now,r:false}));
   news=[...add,...news].slice(0,60);write('cliente-novedades',news);
   /* novedades de la propia app: también al teléfono (no la primera vez que se instala) */
   try{if(seen&&add.length&&window.Nativo&&typeof Nativo.aviso==='function'){add.slice(0,3).forEach(c=>Nativo.aviso(c.t.slice(0,160),''));if(add.length>3)Nativo.aviso("Scandell's Store",`Y ${add.length-3} novedades más de la app`)}}catch(e){}
@@ -2207,6 +2212,12 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.datase
 document.addEventListener('change',e=>{const t=e.target;if(t&&app&&app.contains(t)){if(t.dataset&&t.dataset.r!==undefined){REG[t.dataset.r]=t.value;regSave()}else drPut(t)}},true);
 document.addEventListener('submit',()=>setTimeout(()=>{if(!document.querySelector('form:not([hidden])'))drClear()},1500),true);
 addEventListener('hashchange',show);
+/* al abrir una novedad que habla de un botón concreto, ese botón hace un zoom breve (nunca en pantallas o facturas enteras) */
+let HLSEL='';
+function hlRun(){if(!HLSEL)return;const sel=HLSEL,t0=Date.now(),tick=()=>{if(HLSEL!==sel)return;const e=document.querySelector(sel);
+ if(e){HLSEL='';try{e.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}setTimeout(()=>{e.classList.remove('hlp');void e.offsetWidth;e.classList.add('hlp');setTimeout(()=>e.classList.remove('hlp'),2400)},400);return}
+ if(Date.now()-t0<3000)setTimeout(tick,150);else HLSEL=''};tick()}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.nw .nc');if(!c||e.target.closest('button'))return;const w=c.closest('.nw'),n=(news||[]).find(x=>x.id===w.dataset.id);HLSEL=n&&n.hl||'';if(HLSEL)setTimeout(hlRun,50)},true);
 addEventListener('online',()=>refresh());
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)return stamp();
@@ -2216,7 +2227,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('pagehide',stamp);
 setInterval(()=>{if(!document.hidden)stamp()},5000);
-/* con la app abierta, mira cada 45 s si la tienda cambió algo (y no interrumpe si estás escribiendo) */
+/* con la app abierta, mira cada 2 minutos si la tienda cambió algo (y no interrumpe si estás escribiendo) */
 /* revisión sin pantalla (solo en la app de Android): mira si hay novedades y las manda como avisos del teléfono */
 async function bgCheck(){
  try{
@@ -2234,7 +2245,7 @@ async function bgCheck(){
  try{Nativo.listo()}catch(e){}
 }
 if(BG&&window.Nativo&&Nativo.aviso)setTimeout(bgCheck,100);
-setInterval(()=>{if(BG||document.hidden||locked||!token||busy||!NET.on)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;refresh()},45000);
+setInterval(()=>{if(BG||document.hidden||locked||!token||busy||!NET.on)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;refresh()},120000);
 /* sesiones anteriores a esta versión no tienen PIN guardado en el teléfono */
 if(token&&canLock&&lockSecs()&&!read('cliente-lock')){forget()}
 if(needLock())lockUp();
@@ -2335,14 +2346,18 @@ function tourPlace(keep){
  const el=st.sel?document.querySelector(st.sel):null;
  if(el&&el.offsetParent!==null){
   if(window.__tourFirst&&keep!==true){el.scrollIntoView({block:'center'});window.__tourFirst=0}
-  const r=el.getBoundingClientRect(),pad=6;
+  /* la app puede estar ampliada con «zoom» (tamaño de letra): se mide con una pieza de prueba para que el recuadro caiga exactamente sobre el campo o el botón */
+  let pr=d.querySelector('.tpr');if(!pr){pr=document.createElement('div');pr.className='tpr';pr.style.cssText='position:absolute;left:100px;top:100px;width:100px;height:100px;opacity:0;pointer-events:none';d.appendChild(pr)}
+  const q=pr.getBoundingClientRect(),k=q.width/100||1,ox=q.left-100*k,oy=q.top-100*k,cx=v=>(v-ox)/k,cy=v=>(v-oy)/k;
+  const r=el.getBoundingClientRect(),pad=4,rad=getComputedStyle(el).borderRadius;
   sp.classList.remove('none');
-  sp.style.cssText=`left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px`;
-  const ch=card.offsetHeight,below=r.bottom+pad+14,room=innerHeight-below;
-  card.style.top=(room>=ch+12?below:Math.max(12,r.top-pad-14-ch))+'px';
+  sp.style.cssText=`left:${cx(r.left-pad)}px;top:${cy(r.top-pad)}px;width:${(r.width+pad*2)/k}px;height:${(r.height+pad*2)/k}px;border-radius:calc(${rad&&rad!=='0px'?rad:'10px'} + ${pad}px)`;
+  const ch=card.offsetHeight*k,below=r.bottom+pad+14,room=innerHeight-below;
+  card.style.top=cy(room>=ch+12?below:Math.max(12,r.top-pad-14-ch))+'px';
  }else{
   sp.classList.add('none');sp.removeAttribute('style');
-  card.style.top=Math.max(12,(innerHeight-card.offsetHeight)/2)+'px';
+  const pr=d.querySelector('.tpr'),q=pr?pr.getBoundingClientRect():null,k=q?q.width/100||1:1,oy=q?q.top-100*k:0;
+  card.style.top=(Math.max(12,(innerHeight-card.offsetHeight*k)/2)-oy)/k+'px';
  }
 }
 function tourAuto(){
