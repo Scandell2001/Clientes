@@ -380,7 +380,7 @@ async function api(path,body,method){
   if(body&&/^\/api\/(pago\/avisar|factura\/responder|solicitar|reporte)/.test(path))setTimeout(()=>snd('ok'),0);
   return d;
  }catch(e){
-  if(!e.status){e.message='Sin conexión con la tienda. Revisa tu internet.';if(NET.on)netSet(false)}
+  if(!e.status){if(NET.on)netSet(false);const x=new Error('Sin conexión con la tienda. Revisa tu internet.');x.offline=true;throw x}
   throw e;
  }finally{clearTimeout(t)}
 }
