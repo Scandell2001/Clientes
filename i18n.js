@@ -193,6 +193,7 @@ const EN={
 "Método de envío":"Shipping method",
 "Eliges el que prefieres al hacer tu pedido.":"You pick your preferred one when you place your order.",
 "Notas traducidas":"Translated notes",
+"Nuevo: la app de Android se llama ahora «Mis Pedidos», un nombre igual para todos. Dentro de la app sigues viendo el nombre de tu sucursal.":"New: the Android app is now called “Mis Pedidos”, the same name for everyone. Inside the app you still see your branch name.",
 "En Safari toca Compartir (el cuadro con la flecha) y elige «Añadir a pantalla de inicio». Así la usas como una app.":"In Safari tap Share (the box with the arrow) and choose “Add to Home Screen”. That way you use it like an app.",
 "📱 Instalar en iPhone":"📱 Install on iPhone",
 "Al abrir el archivo, Android puede pedirte permitir «instalar apps de esta fuente»: acepta y toca Instalar.":"When you open the file, Android may ask you to allow “install apps from this source”: accept and tap Install.",

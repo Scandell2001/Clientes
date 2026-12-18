@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.12',t:'Nuevo: la app de Android se llama ahora «Mis Pedidos», un nombre igual para todos. Dentro de la app sigues viendo el nombre de tu sucursal.',to:'cuenta'},
  {v:'2026-12-18.11',t:'Nuevo: en Mi cuenta puedes descargar la app de Android (o ver cómo instalarla en iPhone).',to:'cuenta'},
  {v:'2026-12-18.10',t:'Nuevo: en Mi cuenta → «Mi sucursal» ves el contacto y la ubicación de quien te atiende. Si tu sucursal cambia de lugar o de contacto, te avisamos con el motivo.',to:'cuenta'},
  {v:'2026-12-18.9',t:'El resalte de un botón ahora es más breve: un solo latido.'},
@@ -1683,7 +1684,7 @@ function accountView(){
 function apkCard(){
  if(window.Nativo)return '';
  const ua=navigator.userAgent||'';
- if(!/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 App de Android</b><small>Instálala para abrirla más rápido y recibir avisos con sonido aunque esté cerrada.</small><a class="btn" href="Scandell-Cliente.apk" download style="display:block;text-align:center;margin-top:8px">Descargar la app</a><small>Al abrir el archivo, Android puede pedirte permitir «instalar apps de esta fuente»: acepta y toca Instalar.</small></div>`;
+ if(!/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 App de Android</b><small>Instálala para abrirla más rápido y recibir avisos con sonido aunque esté cerrada.</small><a class="btn" href="Mis-Pedidos.apk" download style="display:block;text-align:center;margin-top:8px">Descargar la app</a><small>Al abrir el archivo, Android puede pedirte permitir «instalar apps de esta fuente»: acepta y toca Instalar.</small></div>`;
  if(/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 Instalar en iPhone</b><small>En Safari toca Compartir (el cuadro con la flecha) y elige «Añadir a pantalla de inicio». Así la usas como una app.</small></div>`;
  return '';
 }
