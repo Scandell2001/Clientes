@@ -222,9 +222,10 @@ body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>butto
 .plus svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 
 #tour{position:fixed;inset:0;z-index:9000}
-#tour .tsp{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(12,10,6,.78);border:2px solid #eed38a;transition:all .25s ease;pointer-events:none}
+#tour .tsp{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(12,10,6,.78);border:2px solid #eed38a;transition:all .38s cubic-bezier(.22,.8,.3,1);pointer-events:none}
 #tour .tsp.none{box-shadow:none;border:0;background:rgba(12,10,6,.78);inset:0;width:auto;height:auto}
-#tour .tcard{position:absolute;left:16px;right:16px;max-width:420px;margin:0 auto;background:#fffdf7;color:#1c1605;border-radius:20px;padding:18px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#tour{animation:tfade .35s ease both}@keyframes tfade{from{opacity:0}to{opacity:1}}
+#tour .tcard{transition:top .38s cubic-bezier(.22,.8,.3,1);position:absolute;left:16px;right:16px;max-width:420px;margin:0 auto;background:#fffdf7;color:#1c1605;border-radius:20px;padding:18px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
 #tour .tcard b{display:block;font-size:19px;margin-bottom:6px}
 #tour .tcard p{margin:0 0 12px;font-size:15.5px;line-height:1.45}
 #tour .tdots{display:flex;gap:6px;margin-bottom:12px}
@@ -233,7 +234,7 @@ body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>butto
 #tour .tbtn button{margin:0;min-height:44px;white-space:nowrap}
 #tour .tbtn .tskip{background:none;border:0;box-shadow:none;flex:none;white-space:nowrap;color:#6d6248;text-decoration:underline;padding:0 8px;min-width:0;width:auto}
 #tour .tbtn .tgo{margin-left:auto}
-@media (prefers-reduced-motion:reduce){#tour .tsp{transition:none}}
+@media (prefers-reduced-motion:reduce){#tour .tsp,#tour .tcard{transition:none!important}#tour{animation:none}}
 @keyframes hlpz{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(212,160,23,0)}40%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(212,160,23,.4)}}
 .hlp{animation:hlpz .7s ease-in-out 1;position:relative;z-index:2}
 @media (prefers-reduced-motion:reduce){.hlp{animation:none;outline:3px solid #d4a017;outline-offset:2px}}
@@ -291,6 +292,8 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.15',t:'Nuevo: «Lo que viene» ahora agrupa lo que ya existe por temas (pedidos, pagos, cuenta, sucursal…) y cada cosa que viene indica de qué trata.',to:'cuenta'},
+ {v:'2026-12-18.14',t:'Nuevo: si tu app de Android está desactualizada y deja de revisar tus pedidos, te saldrá un aviso para que la abras con internet y la actualices.',to:'cuenta'},
  {v:'2026-12-18.13',t:'Nuevo: ¿te mudaste o cambiaste de idea? En tu pedido, antes de que salga hacia Cuba, toca «Cambiar la dirección de entrega» y elige otra de tus direcciones.',to:'pedidos'},
  {v:'2026-12-18.12',t:'Nuevo: la app de Android se llama ahora «Mis Pedidos», un nombre igual para todos. Dentro de la app sigues viendo el nombre de tu sucursal.',to:'cuenta'},
  {v:'2026-12-18.11',t:'Nuevo: en Mi cuenta puedes descargar la app de Android (o ver cómo instalarla en iPhone).',to:'cuenta'},
@@ -965,6 +968,7 @@ function home(){
  if(unread()&&!hd('avisos'))todo.push(`<a class="card go fresh" href="#novedades"><div><b>Tienes ${unread()} novedad${unread()>1?'es':''}</b><small>Toca para verlas</small></div></a>`);
  {const nr=d.pedidos.map((q,i)=>[q,i]).filter(([q])=>needsRev(q));if(nr.length&&!hd('pedidos'))todo.push(`<a class="card go fresh" href="#pedido-${nr[0][1]}"><div><b>${nr.length} factura${nr.length>1?'s':''} por revisar</b><small>Acéptala o pide cambios</small></div></a>`)}
  if(d.preparando&&!hd('pedidos'))todo.push(`<div class="card go"><div><b>${d.preparando} factura${d.preparando>1?'s':''} en preparación</b><small>Tu sucursal está revisándo${d.preparando>1?'las':'la'} para que la veas completa. Te aparecerá en Mis pedidos.</small></div></div>`);
+ try{if(window.Nativo&&Nativo.version&&Nativo.version()<4)todo.push(`<a class="card go fresh" href="Mis-Pedidos.apk" download><div><b>📲 Hay una versión nueva de la app</b><small>Descárgala e instálala para seguir recibiendo avisos de tus pedidos con la app cerrada. Toca aquí.</small></div></a>`)}catch(e){}
  promesas().forEach(x=>todo.push(`<a class="card go fresh" href="#pedido-${x.n}"><div><b>⏰ ${x.vencido?'Ya pasó la fecha que elegiste para pagar':'Recordatorio de pago'}</b><small>Te quedan ${esc(x.f.resta)}${x.f.restaCup?' ('+esc(x.f.restaCup)+')':''} de la factura ${esc(x.f.numero)}. ${x.vencido?'Dijiste que pagarías '+esc(x.when)+'.':'Dijiste que pagarías '+esc(x.when)+'.'} Toca para pagar o cambiar la fecha.</small></div></a>`));
  if(pend&&!hd('solicitudes'))todo.push(`<a class="card go" href="#solicitudes"><div><span>Tus solicitudes</span><b>${pend} esperando respuesta</b></div></a>`);
  app.innerHTML=`<div class="hello">${E.foto?`<img class="av" src="${esc(E.foto)}" alt="">`:''}<h2>Hola, ${esc(E.apodo||d.nombre)}${E.emoji?' <span class="em">'+E.emoji+'</span>':''}${d.vip?' <span class="star">★</span>':''}</h2></div>
@@ -1536,12 +1540,13 @@ const perfVals=()=>{const p=data.perfil||{};return {apodo:p.apodo||'',provincia:
 const perfFaltan=()=>{const v=perfVals();return PERF_REQ.filter(k=>!String(v[k]||'').trim())};
 const perfPending=()=>!!data&&!!data.datos&&!(data.perfil&&data.perfil.completo);
 /* «Lo que viene»: foto de lo que ya existe y de lo que se está preparando */
-const LQV={ya:[['🔦','Tutorial guiado','Un paseo rápido por la app al entrar por primera vez; lo repites desde Cuenta.'],['✈️','Método de envío','Eliges el que prefieres al hacer tu pedido.'],['📍','Mis direcciones','Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido.'],['🌍','Registro desde otros países','Tu país, su prefijo y tu bandera.'],['⭐','Niveles VIP, VIP Pro y Socio','Sube de nivel con tus compras y tus amigos activos.'],['⚖️','Peso detallado','Pide el peso de cada artículo en tu factura de envío.'],['💬','Notas traducidas','Lo que escribas en inglés llega traducido a la tienda.'],['💳','Pagos desde el extranjero','PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba.'],['🤝','Comisión para Socios','Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo.'],['🌐','App en inglés','Cuenta → Idioma. Español e inglés, con sugerencia según tu país.'],['📱','Tus datos no se pierden','Registro, datos y pedidos a medias se conservan.']],
- pronto:[['🧹','Inicio más limpio','Menos cosas a la vista y un solo botón dorado por pantalla.'],['🧭','Sucursal más cercana','Te sugerimos la sucursal de tu municipio.']]};
+const LQV={ya:[{t:"🛍️ Pedidos",l:[["✈️","Método de envío","Eliges el que prefieres al hacer tu pedido."],["⚖️","Peso detallado","Pide el peso de cada artículo en tu factura de envío."],["💬","Notas traducidas","Lo que escribas en inglés llega traducido a la tienda."],["📍","Cambiar la dirección de un pedido","Hasta que salga hacia Cuba, puedes pedir otra dirección de entrega desde tu pedido."]]},{t:"💳 Pagos",l:[["💳","Pagos desde el extranjero","PayPal, Zelle desde EE. UU. y quién paga por ti en Cuba."]]},{t:"👤 Mi cuenta",l:[["📍","Mis direcciones","Varias direcciones de entrega; la sucursal de cada provincia atiende el pedido."],["🌍","Registro desde otros países","Tu país, su prefijo y tu bandera."],["📱","Tus datos no se pierden","Registro, datos y pedidos a medias se conservan."]]},{t:"🏬 Mi sucursal",l:[["🏬","Mi sucursal","En Mi cuenta ves el contacto y la ubicación de quien te atiende. Si se muda o cambia de contacto, te avisamos con el motivo."]]},{t:"⭐ Niveles y regalos",l:[["⭐","Niveles VIP, VIP Pro y Socio","Sube de nivel con tus compras y tus amigos activos."],["🤝","Comisión para Socios","Si eres Socio, ganas el 10% de la ganancia por las compras de tus amigos, en tu Fondo."],["🎁","Regalos y sorpresas","Los regalos llevan nombre, y algunos viajan junto a tu pedido como sorpresa."]]},{t:"🧭 La app",l:[["🔦","Tutorial guiado","Un paseo rápido por la app al entrar por primera vez; lo repites desde Cuenta."],["🌐","App en inglés","Cuenta → Idioma. Español e inglés, con sugerencia según tu país."],["🧹","Inicio más limpio","Menos cosas a la vista y un solo botón dorado por pantalla."],["📲","App de Android y avisos","Descárgala desde Mi cuenta: te avisa con sonido de tus pedidos aunque esté cerrada. En iPhone, añádela a la pantalla de inicio."]]}],
+ pronto:[["📲","Avisos en iPhone","Que tu iPhone también te avise de tus pedidos con la app cerrada.","Avisos y notificaciones"],["🧭","Sucursal más cercana","Al registrarte te sugerimos la sucursal de tu municipio.","Tu conexión con la sucursal"]]};
 function lqvView(){
  const li=a=>a.map(x=>`<div class="card"><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
+ const soon=LQV.pronto.map(x=>`<div class="card"><span class="chip" style="display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#f1ead2;color:#5e4a12;margin-bottom:6px">${esc(x[3])}</span><b>${x[0]} ${esc(x[1])}</b><small>${esc(x[2])}</small></div>`).join('');
  app.innerHTML=`<h2>Lo que viene</h2><p class="muted">Lo que ya puedes usar y en lo que estamos trabajando. Te avisamos en Novedades cuando algo nuevo esté listo.</p>
- <h3>✅ Ya disponible</h3>${li(LQV.ya)}<h3>⏳ En camino</h3>${li(LQV.pronto)}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
+ <h3>✅ Ya disponible</h3>${LQV.ya.map((g,k)=>`<details class="card" ${k===0?'open':''}><summary><b>${esc(g.t)}</b> <small>(${g.l.length})</small></summary>${li(g.l)}</details>`).join('')}<h3>⏳ En camino</h3>${soon}<a class="btn ghost" href="#cuenta">Volver a mi cuenta</a>`}
 /* agenda de direcciones: la dirección que eliges en cada pedido decide quién lo atiende */
 const DIRK=8;
 function addrBook(){
@@ -1686,10 +1691,12 @@ function accountView(){
 }
 function apkCard(){
  if(window.Nativo)return '';
- const ua=navigator.userAgent||'';
- if(!/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 App de Android</b><small>Instálala para abrirla más rápido y recibir avisos con sonido aunque esté cerrada.</small><a class="btn" href="Mis-Pedidos.apk" download style="display:block;text-align:center;margin-top:8px">Descargar la app</a><small>Al abrir el archivo, Android puede pedirte permitir «instalar apps de esta fuente»: acepta y toca Instalar.</small></div>`;
- if(/iPhone|iPad|iPod/i.test(ua))return `<div class="card"><b>📱 Instalar en iPhone</b><small>En Safari toca Compartir (el cuadro con la flecha) y elige «Añadir a pantalla de inicio». Así la usas como una app.</small></div>`;
- return '';
+ const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua),b=brand&&brand.id===sucId&&base?brand:null;
+ const own=b?`<p><b>Opción 1 · Con el nombre y el icono de tu sucursal${b.nombre?' ('+esc(b.nombre)+')':''}</b></p>`:`<p><b>Opción 1 · Instalarla desde el navegador</b></p>`;
+ const steps1=ios?`<ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadro con la flecha hacia arriba).</li><li>Elige <b>Añadir a pantalla de inicio</b> y toca <b>Añadir</b>.</li></ol><small>El icono y el nombre serán los de tu sucursal.</small>`
+  :`<ol><li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntos</b> de arriba a la derecha.</li><li>Elige <b>Instalar app</b> (o <b>Añadir a pantalla de inicio</b>) y confirma.</li></ol><small>El icono y el nombre serán los de tu sucursal.</small>`;
+ const neutral=ios?'':`<p style="margin-top:12px"><b>Opción 2 · Con nombre e icono neutros: «Mis Pedidos»</b></p><small>Es la app de Android. Dentro de ella sigues viendo el nombre y el logo de tu sucursal, y los avisos con sonido salen con su nombre.</small><a class="btn" href="Mis-Pedidos.apk" download style="display:block;text-align:center;margin:8px 0">Descargar la app neutra</a><ol><li>Toca <b>Descargar</b> y abre el archivo cuando termine.</li><li>Si Android pregunta, permite <b>instalar apps de esta fuente</b>.</li><li>Toca <b>Instalar</b> y luego <b>Abrir</b>.</li></ol>`;
+ return `<details class="card" id="apkbox"><summary><b>📱 Instalar la app en mi teléfono</b></summary><small>Elige cómo quieres verla en tu pantalla de inicio.</small>${own}${steps1}${neutral}</details>`;
 }
 function sucursalView(){
  const s=data.sucursal;
@@ -2400,6 +2407,7 @@ function tourGo(i){
  d.querySelector('b').textContent=tourT(st.t);d.querySelector('p').textContent=tourT(st.x);
  d.querySelector('.tback').hidden=i===0;d.querySelector('.tskip').hidden=i===TOUR.length-1;
  d.querySelector('.tgo').textContent=i===TOUR.length-1?'Entendido':(i===0?'Empezar':'Siguiente');
+ if(!d.querySelector('.tcard').style.top)tourPlace();
  setTimeout(()=>{window.__tourStep=1;tourPlace()},st.home||st.go?450:30);
  setTimeout(()=>{try{d.querySelector('.tgo').focus()}catch(e){}},60);
 }
@@ -2407,13 +2415,14 @@ function tourPlace(keep){
  const d=document.getElementById('tour');if(!d||tourI<0)return;
  const st=TOUR[tourI],sp=d.querySelector('.tsp'),card=d.querySelector('.tcard');
  const el=st.sel?document.querySelector(st.sel):null;
+ const stepMove=window.__tourStep;window.__tourStep=0;
+ card.style.transition=stepMove?'':'none';
  if(el&&el.offsetParent!==null){
   if(window.__tourFirst&&keep!==true){el.scrollIntoView({block:'center',behavior:'instant'});window.__tourFirst=0}
   /* la app puede estar ampliada con «zoom» (tamaño de letra): se mide con una pieza de prueba para que el recuadro caiga exactamente sobre el campo o el botón */
   let pr=d.querySelector('.tpr');if(!pr){pr=document.createElement('div');pr.className='tpr';pr.style.cssText='position:absolute;left:100px;top:100px;width:100px;height:100px;opacity:0;pointer-events:none';d.appendChild(pr)}
   const q=pr.getBoundingClientRect(),k=q.width/100||1,ox=q.left-100*k,oy=q.top-100*k,cx=v=>(v-ox)/k,cy=v=>(v-oy)/k;
   const r=el.getBoundingClientRect(),pad=4,rad=getComputedStyle(el).borderRadius;
-  const stepMove=window.__tourStep;window.__tourStep=0;
   sp.classList.remove('none');
   sp.style.cssText=`left:${cx(r.left-pad)}px;top:${cy(r.top-pad)}px;width:${(r.width+pad*2)/k}px;height:${(r.height+pad*2)/k}px;border-radius:calc(${rad&&rad!=='0px'?rad:'10px'} + ${pad}px)`;
   /* salto limpio entre pasos: solo se desliza al cambiar de paso; los reajustes por scroll o cambios de pantalla no se animan */
