@@ -193,6 +193,7 @@ const EN={
 "Método de envío":"Shipping method",
 "Eliges el que prefieres al hacer tu pedido.":"You pick your preferred one when you place your order.",
 "Notas traducidas":"Translated notes",
+"Los avisos del teléfono ahora salen solo cuando la app está cerrada; con la app abierta los ves en Novedades. Y al tocar una novedad, el botón se resalta aunque la novedad sea antigua.":"Phone alerts now appear only when the app is closed; with the app open you see them in Novedades. And when you tap an update, the button is highlighted even if the update is old.",
 "Ahora los regalos pueden traer un nombre especial, y si te preparamos una sorpresa verás en tu pedido que va una sorpresa junto con él.":"Gifts can now have a special name, and if we prepare a surprise you will see on your order that a surprise is coming with it.",
 "Inicio más limpio: ahora solo ves «Hacer un pedido» en dorado, y si tienes muchos avisos se muestran los 3 primeros con «Ver más».":"Cleaner home: only «Hacer un pedido» (place an order) is gold now, and if you have many alerts the first 3 show with a «Ver más» (see more) fold.",
 "Los avisos del teléfono ahora se revisan cada 2 a 5 minutos (antes de 3 a 8), y con la app abierta la app mira los cambios cada 2 minutos. Actualiza la APK para tenerlo.":"Phone alerts are now checked every 2 to 5 minutes (it used to be 3 to 8), and with the app open it looks for changes every 2 minutes. Update the APK to get it.",
