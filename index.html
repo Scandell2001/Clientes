@@ -234,8 +234,8 @@ body.dk :is(main,#lock,#undo,.sheet) :is(button,.btn).del,body.dk .actions>butto
 #tour .tbtn .tskip{background:none;border:0;box-shadow:none;flex:none;white-space:nowrap;color:#6d6248;text-decoration:underline;padding:0 8px;min-width:0;width:auto}
 #tour .tbtn .tgo{margin-left:auto}
 @media (prefers-reduced-motion:reduce){#tour .tsp{transition:none}}
-@keyframes hlpz{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(212,160,23,0)}25%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(212,160,23,.4)}50%{transform:scale(.99)}75%{transform:scale(1.05);box-shadow:0 0 0 5px rgba(212,160,23,.3)}}
-.hlp{animation:hlpz 1.1s ease-in-out 2;position:relative;z-index:2}
+@keyframes hlpz{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(212,160,23,0)}40%{transform:scale(1.07);box-shadow:0 0 0 6px rgba(212,160,23,.4)}}
+.hlp{animation:hlpz .7s ease-in-out 1;position:relative;z-index:2}
 @media (prefers-reduced-motion:reduce){.hlp{animation:none;outline:3px solid #d4a017;outline-offset:2px}}
 </style>
 </head>
@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.9',t:'El resalte de un botón ahora es más breve: un solo latido.'},
  {v:'2026-12-18.8',t:'Al tocar un aviso de la barra del teléfono, la app abre esa novedad y te lleva al lugar del cambio (resaltándolo). Actualiza la APK para tenerlo.',to:'cuenta'},
  {v:'2026-12-18.7',t:'Los avisos del teléfono ahora salen solo cuando la app está cerrada; con la app abierta los ves en Novedades. Y al tocar una novedad, el botón se resalta aunque la novedad sea antigua.',to:'cuenta'},
  {v:'2026-12-18.6',t:'Ahora los regalos pueden traer un nombre especial, y si te preparamos una sorpresa verás en tu pedido que va una sorpresa junto con él.',to:'regalos'},
