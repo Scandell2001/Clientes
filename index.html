@@ -291,6 +291,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.10',t:'Nuevo: en Mi cuenta → «Mi sucursal» ves el contacto y la ubicación de quien te atiende. Si tu sucursal cambia de lugar o de contacto, te avisamos con el motivo.',to:'cuenta'},
  {v:'2026-12-18.9',t:'El resalte de un botón ahora es más breve: un solo latido.'},
  {v:'2026-12-18.8',t:'Al tocar un aviso de la barra del teléfono, la app abre esa novedad y te lleva al lugar del cambio (resaltándolo). Actualiza la APK para tenerlo.',to:'cuenta'},
  {v:'2026-12-18.7',t:'Los avisos del teléfono ahora salen solo cuando la app está cerrada; con la app abierta los ves en Novedades. Y al tocar una novedad, el botón se resalta aunque la novedad sea antigua.',to:'cuenta'},
@@ -522,7 +523,7 @@ async function refresh(loud){
 }
 
 /* abre WhatsApp directo; si no responde, usa el enlace web */
-const shopPhone=()=>{let d=String((data&&(data.sucursal&&data.sucursal.telefono||data.tienda.telefono))||'').replace(/\D/g,'');if(d.length===8)d='53'+d;return d};
+const shopPhone=()=>{let d=String((data&&(data.sucursal&&((data.sucursal.punto&&data.sucursal.punto.completo&&data.sucursal.punto.telefono)||data.sucursal.telefono)||data.tienda.telefono))||'').replace(/\D/g,'');if(d.length===8)d='53'+d;return d};
 /* avisos del teléfono: solo existen dentro de la app de Android */
 function avisosBox(){
  if(!(window.Nativo&&Nativo.estado))return '';
@@ -589,6 +590,8 @@ function changes(a,b){
  else if(b.datos.vip&&a.datos.vip&&VLV(b.datos.vip)!==VLV(a.datos.vip))out.push(VLV(b.datos.vip)==='socio'?{t:'🎉 ¡Subiste a Socio de la tienda! Mira tu Panel de Socio.',to:'vip'}:{t:'¡Cambió tu nivel: ahora eres '+VNAME[VLV(b.datos.vip)]+'!',to:'vip'});
  else if(!b.datos.vip&&a.datos.vip)out.push({t:'Tu nivel VIP ya no está activo. Escríbenos si tienes dudas.',to:'cuenta'});
  if(b.datos.vip&&a.datos.vip&&JSON.stringify((b.datos.vip.tarifas||[]).map(x=>x.tuya))!==JSON.stringify((a.datos.vip.tarifas||[]).map(x=>x.tuya)))out.push({t:'Tu tarifa por libra cambió. Mírala en tu panel.',to:'vip'});
+ {const ma=a.sucursal&&a.sucursal.mudanza&&a.sucursal.mudanza.id,mb=b.sucursal&&b.sucursal.mudanza&&b.sucursal.mudanza.id;
+  if(mb&&mb!==ma){const q=b.sucursal,tl=(q.punto&&q.punto.telefono)||q.telefono||'';out.push({t:'📍 Tu sucursal cambió de lugar o de contacto',m:(q.mudanza.motivo||'')+(tl?' · '+tl:''),to:'sucursal'})}}
  const og=new Set((a.datos.regalos||[]).map(g=>g.fecha+g.titulo));
  for(const g of b.datos.regalos||[])if(!og.has(g.fecha+g.titulo))out.push({t:g.sorpresa?'Va una sorpresa junto a tu pedido':`Recibiste un regalo: ${g.titulo}`,to:'regalos'});
  const oi=new Set((a.datos.mensajes||[]).map(m=>m.id));
@@ -1633,6 +1636,7 @@ function accountView(){
  app.innerHTML=`<h2>Mi cuenta</h2>
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
+ ${data.sucursal?'<a class="card go" href="#sucursal"><div><b>🏬 Mi sucursal</b><small>Contacto y ubicación de quien te atiende</small></div></a>':''}
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
  <a class="card go" href="#" id="tourAgain"><div><b>🔦 Ver el tutorial</b><small>Aprende la app paso a paso, por temas</small></div></a>
  <div class="card"><b>🌐 Idioma / Language</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button type="button" style="width:100%;margin:0" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" style="width:100%;margin:0" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
@@ -1673,6 +1677,23 @@ function accountView(){
  if($('#lk')){$('#lk').onchange=e=>{write('cliente-bloqueo',+e.target.value);say('Listo. Se aplicará la próxima vez que salgas.')};$('#lnow').onclick=lockUp}
  $('#upd').onclick=()=>{$('#upd').textContent='Actualizando…';forceUpdate()};
  $('#out').onclick=async()=>{try{await api('/api/salir',{})}catch(e){}forget();show()};
+}
+function sucursalView(){
+ const s=data.sucursal;
+ if(!s){location.hash='#cuenta';return}
+ const p=s.punto||{},m=s.mudanza,tel=String((p.completo&&p.telefono)||s.telefono||'').replace(/\D/g,''),n=tel.length===8?'53'+tel:tel;
+ const lugar=o=>[o.municipio,o.direccion].filter(Boolean).join(', ');
+ const mu=m&&m.id?`<div class="card" style="border:2px solid var(--gold)"><b>📍 Cambio reciente</b><small>${fdate(m.fecha)}</small>
+ <small><b>Motivo</b></small><small>${esc(m.motivo)}</small>
+ ${m.antes?`<small><b>Antes</b></small><small>${esc([lugar(m.antes),m.antes.telefono].filter(Boolean).join(' · ')||'—')}</small>`:''}
+ <small><b>Ahora</b></small><small>${esc([lugar(p),p.telefono||s.telefono].filter(Boolean).join(' · ')||'—')}</small></div>`:'';
+ app.innerHTML=`<h2>Mi sucursal</h2>
+ <div class="card"><b style="font-size:18px">${esc(s.nombre)}</b>
+ ${p.completo?`<small><b>Municipio</b></small><small>${esc(p.municipio)}${p.provincia?', '+esc(p.provincia):''}</small><small><b>Dirección</b></small><small>${esc(p.direccion)}</small>${p.horario?`<small><b>Horario</b></small><small>${esc(p.horario)}</small>`:''}`:'<small>Todavía no ha puesto su dirección.</small>'}
+ ${n?`<small><b>Teléfono</b></small><small>+${esc(n)}</small>`:''}</div>
+ ${mu}
+ ${n?`<div class="actions"><a class="btn" href="tel:+${esc(n)}">Llamar</a><button class="gold" data-wa="Hola, soy ${esc(data.datos.nombre)}.">Escribir por WhatsApp</button></div>`:''}
+ <a class="btn" href="#cuenta">Volver</a>`;
 }
 function styleView(){
  const e=estilo(),sc=data.sucursal,sm=sc&&sc.marca||{},base=sc&&hexOk(sm.color)?sm.color:'#b8912f';
@@ -2040,7 +2061,7 @@ function newsView(){
  let mig=false;for(const n of news)if(n.r&&!n.a){readNews(n);mig=true}if(mig)saveNews();
  const arch=newsTab==='archivo',list=news.filter(n=>!!n.a===arch).sort((a,b)=>(Date.parse(b.d)||0)-(Date.parse(a.d)||0)),nUn=unread(),nArch=news.filter(n=>n.a).length;
  const card=n=>{
-  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='direcciones'?'#direcciones':n.to==='lqv'?'#lo-que-viene':n.to==='estilo'?'#estilo':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
+  const i=n.k?data.datos.pedidos.findIndex(p=>key(p)===n.k):-1,href=n.to==='fondo'?'#fondo':n.to==='vip'?'#vip':n.to==='regalos'?'#regalos':n.to==='cuenta'?'#cuenta':n.to==='direcciones'?'#direcciones':n.to==='lqv'?'#lo-que-viene':n.to==='estilo'?'#estilo':n.to==='sucursal'?'#sucursal':n.to==='nuevo'?'#nuevo':n.to==='novedades'?'#novedades':n.to==='pedidos'?'#pedidos':n.to==='solicitudes'?'#solicitudes':i>=0?'#pedido-'+i:'';
   const inner=`${n.app?'<span class="tagapp">Mejora de la app</span><br>':''}<b>${esc(n.t)}</b>${n.m?`<span class="msgb">${esc(n.m)}</span>`:''}<small>${!n.r&&!n.a?'<span class="dot">Nueva</span> · ':''}${ago(n.d)}</small>`;
   return `<div class="nw" data-id="${esc(n.id)}"><div class="nbg"><span></span></div><div class="nc card ${!n.r&&!n.a?'fresh':''}"${href?` data-go="${href}" style="cursor:pointer"`:''}>${href?`<a class="nt" href="${href}">${inner}</a>`:`<div class="nt">${inner}</div>`}<div class="nb">${!n.r&&!n.a?'<button class="ok" data-ok>Marcar como leída</button>':''}<button class="ok dl" data-del>Eliminar</button></div></div></div>`;
  };
@@ -2134,7 +2155,7 @@ function pinForm(){
  };
 }
 let lastHash=null;
-const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#referidos'||h==='#mis-datos'||h==='#direcciones'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
+const tabOf=h=>h==='#pedidos'||h.startsWith('#pedido-')||h==='#nuevo'||h==='#solicitudes'?1:h==='#pagar'||h==='#fondo'?2:h==='#novedades'?3:h==='#cuenta'||h==='#pin'||h==='#estilo'||h==='#sucursal'||h==='#referidos'||h==='#mis-datos'||h==='#direcciones'||h==='#privacidad'||h==='#privacidad-nuevo'||h==='#envios'||h==='#reporte'?4:0;
 const ROOTS=['','#pedidos','#pagar','#novedades','#cuenta'];
 function drawTabs(){
  const on=!!(token&&data);
@@ -2182,6 +2203,7 @@ function show0(){
  if(h==='#direcciones')return dirView();
  if(h==='#lo-que-viene')return lqvView();
  if(h==='#estilo')return styleView();
+ if(h==='#sucursal')return sucursalView();
  if(h==='#referidos')return refView();
  if(h==='#privacidad'||h==='#privacidad-nuevo')return privView(()=>{location.hash='#cuenta'},{nuevo:h==='#privacidad-nuevo'});
  if(h==='#novedades')return newsView();
