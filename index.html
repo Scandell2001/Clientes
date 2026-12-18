@@ -1711,6 +1711,7 @@ async function pushBox(){
  let sub=null;try{sub=await Promise.race([navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()),new Promise(r=>setTimeout(()=>r(null),2000))])}catch(e){}
  const on=!!sub&&Notification.permission==='granted';
  b.innerHTML=`<b>🔔 Avisos en el teléfono</b><small>${on?'Activados ✓ Te avisamos cuando tu pedido cambie o responda tu sucursal, aunque la app esté cerrada.':Notification.permission==='denied'?'Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → esta app.':'Recibe un aviso cuando tu pedido cambie o te responda tu sucursal, aunque la app esté cerrada.'}</small><div style="margin-top:10px"><button class="${on?'ghost':'pri'}" id="pushgo">${on?'Apagar los avisos':'Activar los avisos'}</button></div>`;
+ if(!document.body.contains(b))return;
  $('#pushgo').onclick=async()=>{
   try{
    if(on){await api('/api/push/baja',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe();say('Avisos apagados.');return pushBox()}
