@@ -288,6 +288,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-18.2',t:'Tutoriales por capítulos: en Cuenta → «Ver el tutorial» eliges Recorrido general, Cómo hacer un pedido, Cómo pagar y avisar tu pago, o Tu cuenta. Además el señalador ahora sigue a cada elemento aunque la pantalla cambie.',to:'cuenta'},
  {v:'2026-12-18.1',t:'La app en inglés ahora está completa: todas las pantallas, avisos, fechas, Privacidad y términos, Novedades y Pagos se ven en inglés cuando eliges English en Cuenta → Idioma.',to:'cuenta'},
  {v:'2026-12-17.17',t:'Tu factura en CUP sigue la tasa de cambio del día hasta que pagas. Cuando se registra tu primer pago, queda fija con la tasa de ese momento. En cada factura verás una nota que lo explica.',to:'pedidos'},
  {v:'2026-12-17.16',t:'Nuevo tutorial guiado: la primera vez que entras, la app oscurece la pantalla y te señala cada parte (pedido, pagos, novedades y cuenta). Puedes saltarlo y repetirlo desde Cuenta → «Ver el tutorial».',to:'cuenta'},
@@ -1623,7 +1624,7 @@ function accountView(){
  <div class="card"><b>${esc(d.nombre)}</b><small>Tus compras: ${esc(d.compras)}</small></div>
  <a class="card go" href="#mis-datos"><div><b>📝 Mis datos y dirección</b><small>${perfPending()?'Faltan datos: tócalo para completarlos':'Dirección, teléfono, correo y apodo'}</small></div></a>
  <a class="card go" href="#direcciones"><div><b>📍 Mis direcciones</b><small>${addrBook().length>1?addrBook().length+' direcciones de entrega':'Guarda varias y elige una en cada pedido'}</small></div></a>
- <a class="card go" href="#" id="tourAgain"><div><b>🔦 Ver el tutorial</b><small>Un paseo rápido por la app</small></div></a>
+ <a class="card go" href="#" id="tourAgain"><div><b>🔦 Ver el tutorial</b><small>Aprende la app paso a paso, por temas</small></div></a>
  <div class="card"><b>🌐 Idioma / Language</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button type="button" style="width:100%;margin:0" class="${LANG==='es'?'gold':''}" onclick="setLang('es')">Español</button><button type="button" style="width:100%;margin:0" class="${LANG==='en'?'gold':''}" onclick="setLang('en')">English</button></div></div>
  <a class="card go" href="#lo-que-viene"><div><b>🔭 Lo que viene</b><small>Lo nuevo y lo que estamos preparando</small></div></a>
  <details class="card"><summary><b>🔐 Seguridad y PIN</b></summary>
@@ -2242,21 +2243,52 @@ applyStyle();
 if(token&&!location.hash&&estilo().inicio&&!sessionStorage.getItem('inicio-ok')){try{sessionStorage.setItem('inicio-ok','1')}catch(e){}location.hash=estilo().inicio}
 
 /* ---------- tutorial guiado: oscurece la pantalla y señala cada parte, una por una ---------- */
-const TOUR=[
+const TOURS={
+general:[
  {t:'¡Bienvenido a Scandell\'s Store!',x:'Te enseñamos la app en menos de un minuto. Puedes salir cuando quieras y volver a verlo desde Cuenta.'},
  {sel:'a.btn.gold[href="#nuevo"]',home:1,t:'Haz un pedido',x:'Pega el enlace de lo que quieres comprar y nosotros lo compramos y te lo llevamos. Aquí empieza todo.'},
  {sel:'#tabs [data-h="#pedidos"]',t:'Tus pedidos',x:'Aquí ves cada pedido: si lo compramos, dónde va y cuándo llega. También tus facturas.'},
  {sel:'#tabs [data-h="#pagar"]',t:'Pagos',x:'Lo que debes, cómo pagarlo y el aviso de «ya pagué». Si pagas de más o de menos, lo resolvemos ahí mismo.'},
  {sel:'#tabs [data-h="#novedades"]',t:'Novedades',x:'Cada cambio en tus pedidos y las noticias de la tienda llegan aquí (y como aviso al teléfono en la app de Android).'},
  {sel:'#tabs [data-h="#cuenta"]',t:'Tu cuenta',x:'Tus datos y direcciones, el idioma, tu PIN y «Invita y gana» para recomendar la tienda.'},
- {t:'¡Listo!',x:'Ya conoces lo básico. Cuando quieras repetirlo: Cuenta → «Ver el tutorial».'}
-];
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#tourAgain');if(a){e.preventDefault();tourOpen()}});
+ {t:'¡Listo!',x:'Ya conoces lo básico. Para aprender cada acción paso a paso: Cuenta → «Ver el tutorial».'}
+],
+pedido:[
+ {go:'#nuevo',t:'Cómo hacer un pedido',x:'Hacer un pedido toma 3 pasos: artículos, pago y revisar. Te lo mostramos.'},
+ {go:'#nuevo',sel:'[data-f="nombre"]',t:'1. Nombre del artículo',x:'Ponle un nombre a cada artículo para que sepamos qué es.'},
+ {go:'#nuevo',sel:'[data-f="enlace"]',t:'2. El enlace',x:'Pega aquí el enlace de la tienda online (Amazon, Shein, Temu…). Si no tienes enlace, descríbelo.'},
+ {go:'#nuevo',sel:'[data-f="cantidad"]',t:'3. Cantidad',x:'Cuántas unidades quieres de este artículo.'},
+ {go:'#nuevo',sel:'[data-sq]',t:'4. ¿Tiene especificaciones?',x:'Si el artículo tiene talla, color o modelo, elige «Sí» y escríbelo. Así no se nos pasa nada.'},
+ {go:'#nuevo',sel:'#addart',t:'5. Más artículos',x:'Puedes añadir todos los artículos que quieras en el mismo pedido.'},
+ {go:'#nuevo',sel:'#nx',t:'6. Siguiente',x:'Cuando termines, toca «Siguiente». En el paso 2 eliges cómo pagarás (uno o varios métodos) y el método de envío; en el paso 3 revisas todo y lo envías.'},
+ {t:'¡Pedido listo!',x:'La tienda te responde con tu factura. La verás en «Pedidos» y te avisamos en «Novedades».'}
+],
+pagar:[
+ {go:'#pagar',t:'Cómo pagar',x:'Cuando tu factura esté lista, tú decides: aceptarla, pedir cambios o rechazarla.'},
+ {go:'#pagar',sel:'#tabs [data-h="#pagar"]',t:'Pagos',x:'Aquí ves lo que debes y las cuentas de la tienda para pagar. Toca «Copiar datos» para copiar una cuenta.'},
+ {go:'#pedidos',sel:'#tabs [data-h="#pedidos"]',t:'Tu factura',x:'Entra a un pedido para ver su factura, aceptarla o pedir cambios («Pedir cambios» te deja elegir qué quieres cambiar).'},
+ {t:'Avisa tu pago',x:'Después de pagar, entra al pedido y toca «Ya hice el pago»: pones cuánto pagaste por cada método. Si te sobra o te falta, la app te propone qué hacer (propina, fondo, pagar el resto después).'},
+ {t:'¡Listo!',x:'La tienda lo verifica y te avisa en «Novedades» cuando lo confirme. Te llega tu comprobante.'}
+],
+cuenta:[
+ {go:'#cuenta',t:'Tu cuenta',x:'Aquí está todo lo tuyo. Un recorrido corto por lo más útil.'},
+ {go:'#cuenta',sel:'a[href="#mis-datos"]',t:'Mis datos y dirección',x:'Completa tu dirección para que te lleguen los pedidos. Lo obligatorio dice «Falta».'},
+ {go:'#cuenta',sel:'a[href="#direcciones"]',t:'Mis direcciones',x:'Guarda varias direcciones y elige una en cada pedido.'},
+ {go:'#cuenta',sel:'a[href="#referidos"]',t:'Invita y gana',x:'Comparte tu enlace con amigos y gana premios cuando compren.'},
+ {go:'#cuenta',sel:'a[href="#envios"]',t:'Tarifas y tiempos',x:'Precio por libra y cuánto tardan los envíos.'},
+ {go:'#cuenta',sel:'a[href="#reporte"]',t:'Comentarios y reportes',x:'¿Un error, una idea o una pregunta? Escríbenos desde aquí.'},
+ {go:'#cuenta',sel:'a[href="#privacidad"]',t:'Privacidad y términos',x:'Cómo cuidamos tus datos, explicado sin letra chiquita.'},
+ {t:'¡Listo!',x:'Puedes repetir cualquier tutorial desde Cuenta → «Ver el tutorial».'}
+]};
+const TOURNAMES=[['general','🧭','Recorrido general','Las 5 secciones de la app'],['pedido','🛍️','Cómo hacer un pedido','Paso a paso, con el formulario'],['pagar','💳','Cómo pagar y avisar tu pago','Factura, pago y comprobante'],['cuenta','👤','Tu cuenta','Datos, direcciones, invitar y más']];
+let TOUR=TOURS.general;
 const tourT=x=>(typeof LANG!=='undefined'&&LANG==='en'&&typeof trStr==='function')?(trStr(x)||x):x;
 let tourI=-1;
-function tourOpen(){
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#tourAgain');if(a){e.preventDefault();tourMenu()}});
+function tourOpen(k){
  if(document.getElementById('tour'))return;
- if(location.hash)location.hash='';
+ TOUR=TOURS[k]||TOURS.general;
+ if(TOUR[0].go){if(location.hash!==TOUR[0].go)location.hash=TOUR[0].go}else if(location.hash)location.hash='';
  tourI=0;
  const d=document.createElement('div');d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Tutorial');
  d.innerHTML='<div class="tsp none"></div><div class="tcard"><div class="tdots"></div><b></b><p></p><div class="tbtn"><button type="button" class="tskip">Saltar</button><button type="button" class="tback">Atrás</button><button type="button" class="pri tgo">Siguiente</button></div></div>';
@@ -2265,12 +2297,22 @@ function tourOpen(){
  d.querySelector('.tback').onclick=()=>tourGo(tourI-1);
  d.querySelector('.tgo').onclick=()=>tourI>=TOUR.length-1?tourEnd():tourGo(tourI+1);
  d.addEventListener('keydown',e=>{if(e.key==='Escape')tourEnd()});
- addEventListener('resize',tourPlace);
- setTimeout(()=>tourGo(0),60);
+ addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);
+ clearInterval(window.__tourT);window.__tourT=setInterval(()=>tourPlace(true),350);
+ setTimeout(()=>tourGo(0),TOUR[0].go?350:60);
+}
+function tourMenu(){
+ if(document.getElementById('tour'))return;
+ const d=document.createElement('div');d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div class="tsp none"></div><div class="tcard"><b>'+tourT('Tutoriales')+'</b><p>'+tourT('Elige lo que quieres aprender.')+'</p>'+TOURNAMES.map(n=>'<button type="button" class="tm" data-k="'+n[0]+'" style="margin:0 0 8px;text-align:left"><span aria-hidden="true">'+n[1]+'</span> <b style="display:inline;font-size:16px">'+tourT(n[2])+'</b><small style="display:block;color:#6d6248">'+tourT(n[3])+'</small></button>').join('')+'<div class="tbtn"><button type="button" class="tskip">'+tourT('Cerrar')+'</button></div></div>';
+ document.body.appendChild(d);
+ const card=d.querySelector('.tcard');card.style.top=Math.max(12,(innerHeight-card.offsetHeight)/2)+'px';
+ d.querySelector('.tskip').onclick=()=>d.remove();
+ d.querySelectorAll('.tm').forEach(b=>b.onclick=()=>{d.remove();tourOpen(b.dataset.k)});
 }
 function tourEnd(){
  const d=document.getElementById('tour');if(d)d.remove();
- removeEventListener('resize',tourPlace);tourI=-1;
+ removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);clearInterval(window.__tourT);tourI=-1;
  try{localStorage.setItem('cliente-tour','1');localStorage.removeItem('cliente-nuevo-tour')}catch(e){}
 }
 function tourGo(i){
@@ -2278,19 +2320,21 @@ function tourGo(i){
  tourI=i;const d=document.getElementById('tour');if(!d)return;
  const st=TOUR[i];
  if(st.home&&location.hash)location.hash='';
+ if(st.go&&location.hash!==st.go)location.hash=st.go;
+ window.__tourFirst=1;
  d.querySelector('.tdots').innerHTML=TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
  d.querySelector('b').textContent=tourT(st.t);d.querySelector('p').textContent=tourT(st.x);
  d.querySelector('.tback').hidden=i===0;d.querySelector('.tskip').hidden=i===TOUR.length-1;
  d.querySelector('.tgo').textContent=i===TOUR.length-1?'Entendido':(i===0?'Empezar':'Siguiente');
- setTimeout(tourPlace,st.home?250:30);
+ setTimeout(tourPlace,st.home||st.go?450:30);
  setTimeout(()=>{try{d.querySelector('.tgo').focus()}catch(e){}},60);
 }
-function tourPlace(){
+function tourPlace(keep){
  const d=document.getElementById('tour');if(!d||tourI<0)return;
  const st=TOUR[tourI],sp=d.querySelector('.tsp'),card=d.querySelector('.tcard');
  const el=st.sel?document.querySelector(st.sel):null;
  if(el&&el.offsetParent!==null){
-  el.scrollIntoView({block:'center'});
+  if(window.__tourFirst&&keep!==true){el.scrollIntoView({block:'center'});window.__tourFirst=0}
   const r=el.getBoundingClientRect(),pad=6;
   sp.classList.remove('none');
   sp.style.cssText=`left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px`;
