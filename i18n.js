@@ -193,6 +193,7 @@ const EN={
 "Método de envío":"Shipping method",
 "Eliges el que prefieres al hacer tu pedido.":"You pick your preferred one when you place your order.",
 "Notas traducidas":"Translated notes",
+"Las notificaciones de la app ahora muestran el iconito de la bolsita de Scandell's Store.":"App notifications now show the little Scandell's Store bag icon.",
 "Ahora puede haber varias sucursales en la misma provincia. Al registrarte o al pedir, te atiende la que tiene un punto de atención en tu municipio.":"There can now be several branches in the same province. When you sign up or order, you are served by the one with a service point in your municipality.",
 ". Te asignaremos la que corresponda a tu municipio.":". We will assign you the one that matches your municipality.",
 "Todavía no ha puesto su punto de atención.":"They haven't added their service point yet.",
