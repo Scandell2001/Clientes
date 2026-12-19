@@ -193,6 +193,8 @@ const EN={
 "Método de envío":"Shipping method",
 "Eliges el que prefieres al hacer tu pedido.":"You pick your preferred one when you place your order.",
 "Notas traducidas":"Translated notes",
+"Todavía no ha puesto su punto de atención.":"They haven't added their service point yet.",
+"Tu sucursal decide si muestra su dirección exacta. Si no la muestra, verás solo su municipio y su provincia, y puedes pedirle cómo llegar o coordinar la entrega con ella.":"Your branch decides whether to show its exact address. If it doesn't, you will only see its municipality and province, and you can ask it how to get there or arrange the delivery with it.",
 ", con puntos de atención en":", with service points in",
 "Otros puntos de atención":"Other service points",
 "Varios puntos de atención":"Several service points",

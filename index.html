@@ -292,6 +292,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-19.5',t:'Tu sucursal decide si muestra su dirección exacta. Si no la muestra, verás solo su municipio y su provincia, y puedes pedirle cómo llegar o coordinar la entrega con ella.',to:'sucursal'},
  {v:'2026-12-19.4',t:'Tu sucursal puede tener varios puntos de atención. En Cuenta → «Mi sucursal» los ves todos, y al crear una cuenta te mostramos los puntos de cada provincia.',to:'sucursal'},
  {v:'2026-12-19.3',t:'La app estrena icono: una bolsa con un globo, en blanco y negro. Si instalaste la app de Android, descárgala otra vez desde Cuenta para verlo.',to:'cuenta'},
  {v:'2026-12-19.2',t:'Ya puedes recibir avisos en tu teléfono, también en iPhone: en Cuenta → «Avisos en el teléfono» actívalos y te avisamos cuando tu pedido cambie o te responda tu sucursal, aunque la app esté cerrada. En iPhone, primero instala la app en la pantalla de inicio.',to:'cuenta'},
@@ -1746,9 +1747,9 @@ function sucursalView(){
  <small><b>Ahora</b></small><small>${esc([lugar(p),p.telefono||s.telefono].filter(Boolean).join(' · ')||'—')}</small></div>`:'';
  app.innerHTML=`<h2>Mi sucursal</h2>
  <div class="card"><b style="font-size:18px">${esc(s.nombre)}</b>
- ${p.completo?`<small><b>Municipio</b></small><small>${esc(p.municipio)}${p.provincia?', '+esc(p.provincia):''}</small><small><b>Dirección</b></small><small>${esc(p.direccion)}</small>${p.horario?`<small><b>Horario</b></small><small>${esc(p.horario)}</small>`:''}`:'<small>Todavía no ha puesto su dirección.</small>'}
+ ${p.completo?`<small><b>Municipio</b></small><small>${esc(p.municipio)}${p.provincia?', '+esc(p.provincia):''}</small>${p.direccion?`<small><b>Dirección</b></small><small>${esc(p.direccion)}</small>`:''}${p.horario?`<small><b>Horario</b></small><small>${esc(p.horario)}</small>`:''}`:'<small>Todavía no ha puesto su punto de atención.</small>'}
  ${n?`<small><b>Teléfono</b></small><small>+${esc(n)}</small>`:''}</div>
- ${(s.puntos||[]).length?`<div class="card"><b>Otros puntos de atención</b>${s.puntos.map(q=>`<small style="margin-top:8px"><b>${esc(q.municipio)}${q.provincia?', '+esc(q.provincia):''}</b></small><small>${esc(q.direccion)}</small>${q.horario?`<small>${esc(q.horario)}</small>`:''}${q.telefono?`<small>${esc(q.telefono)}</small>`:''}`).join('')}</div>`:''}
+ ${(s.puntos||[]).length?`<div class="card"><b>Otros puntos de atención</b>${s.puntos.map(q=>`<small style="margin-top:8px"><b>${esc(q.municipio)}${q.provincia?', '+esc(q.provincia):''}</b></small>${q.direccion?`<small>${esc(q.direccion)}</small>`:''}${q.horario?`<small>${esc(q.horario)}</small>`:''}${q.telefono?`<small>${esc(q.telefono)}</small>`:''}`).join('')}</div>`:''}
  ${mu}
  ${n?`<div class="actions"><a class="btn" href="tel:+${esc(n)}">Llamar</a><button class="gold" data-wa="Hola, soy ${esc(data.datos.nombre)}.">Escribir por WhatsApp</button></div>`:''}
  <a class="btn" href="#cuenta">Volver</a>`;
