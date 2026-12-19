@@ -516,6 +516,7 @@ async function refresh(loud){
  busy=true;
  try{
   const d=tidy(await api('/api/mis-datos'));
+  try{if(typeof LANG!=='undefined'&&localStorage.getItem('lang-sent')!==LANG)api('/api/idioma',{idioma:LANG}).then(()=>localStorage.setItem('lang-sent',LANG)).catch(()=>{})}catch(e){}
   /* la revisión del teléfono (con la app cerrada) pudo guardar datos y avisos más nuevos: partir de lo guardado, para no repetirlos */
   {const st=read('cliente-datos');if(st&&data&&JSON.stringify(st)!==JSON.stringify(data)){data=st;const nv=read('cliente-novedades');if(Array.isArray(nv))news=nv}}
   const same=data&&JSON.stringify(data)===JSON.stringify(d);
