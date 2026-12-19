@@ -292,6 +292,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-19.6',t:'Ahora puede haber varias sucursales en la misma provincia. Al registrarte o al pedir, te atiende la que tiene un punto de atención en tu municipio.',to:'sucursal'},
  {v:'2026-12-19.5',t:'Tu sucursal decide si muestra su dirección exacta. Si no la muestra, verás solo su municipio y su provincia, y puedes pedirle cómo llegar o coordinar la entrega con ella.',to:'sucursal'},
  {v:'2026-12-19.4',t:'Tu sucursal puede tener varios puntos de atención. En Cuenta → «Mi sucursal» los ves todos, y al crear una cuenta te mostramos los puntos de cada provincia.',to:'sucursal'},
  {v:'2026-12-19.3',t:'La app estrena icono: una bolsa con un globo, en blanco y negro. Si instalaste la app de Android, descárgala otra vez desde Cuenta para verlo.',to:'cuenta'},
@@ -872,8 +873,12 @@ async function regView(step){
   ${fld('cp','Código postal (opcional)','Ej: 80100','inputmode="numeric" maxlength="10"')}
   ${nav(1)}</form>`;
   $('#r_provincia').onchange=()=>{keep();R.municipio='';regView(2)};
-  const sugerida=()=>{const a=(info.atiende||{})[R.provincia],box=$('#r_suc');if(!box)return;
+  const sugerida=()=>{let a=(info.atiende||{})[R.provincia];const box=$('#r_suc');if(!box)return;
    if(!a||!a.nombre){box.hidden=true;return}
+   const ls=a.lista||[];
+   if(ls.length>1){const m=ls.find(x=>(x.municipios||[]).includes(R.municipio));
+    if(!m){box.hidden=false;box.innerHTML=`🏬 En ${esc(R.provincia)} hay varias sucursales: <b>${ls.map(x=>esc(x.nombre)).join('</b>, <b>')}</b>. Te asignaremos la que corresponda a tu municipio.`;return}
+    a=m}
    const ms=(a.municipios&&a.municipios.length)?a.municipios:(a.municipio?[a.municipio]:[]),igual=ms.includes(R.municipio);
    box.hidden=false;box.innerHTML=ms.length?`🏬 En ${esc(R.provincia)} te atiende <b>${esc(a.nombre)}</b>${ms.length>1?', con puntos de atención en':', con punto de atención en'} <b>${ms.map(esc).join(', ')}</b>${igual?'. ¡Queda en tu municipio!':'.'}`:`🏬 En ${esc(R.provincia)} te atiende <b>${esc(a.nombre)}</b>.`};
   if($('#r_municipio'))$('#r_municipio').addEventListener('change',()=>{keep();sugerida()});sugerida();
@@ -1133,7 +1138,7 @@ const cubaGet=()=>form.cuba||(form.cuba={on:false,...{nombre:'',telefono:'',meto
 const cubaOn=()=>isForeign()&&cubaGet().on;
 /* quién atiende este pedido y cómo cobra: la sucursal fija del cliente, la elegida, la de su provincia o la tienda */
 function payWho(){
- if(useDir()){const a=addrBook().find(x=>x.id===form.dir);return a?atiendeObj(a.provincia):null}
+ if(useDir()){const a=addrBook().find(x=>x.id===form.dir);return a?atiendeObj(a.provincia,a.municipio):null}
  if(data.sucursal&&data.sucursal.fija)return data.sucursal;
  const l=data.sucursales||[];
  if(form.suc&&form.suc!=='tienda')return l.find(x=>x.id===form.suc)||null;
@@ -1167,7 +1172,7 @@ function dirBlock(){
  return `<label for="dirsel">¿Dónde te lo entregamos?</label><select id="dirsel">${l.map(x=>`<option value="${esc(x.id)}" ${x.id===form.dir?'selected':''}>${esc(x.etiqueta)} · ${esc(x.municipio||x.provincia)}</option>`).join('')}</select>
  <small class="muted" id="dirq">${dirQ()}</small> <a href="#direcciones" class="muted">Administrar mis direcciones</a>`;
 }
-function dirQ(){const a=addrBook().find(x=>x.id===form.dir);if(!a)return '';const q=quienAtiende(a.provincia);return q?`${esc(addrTxt(a))}<br>Lo atiende: <b>${esc(q)}</b>.`:'Todavía no tenemos servicio en esa provincia.'}
+function dirQ(){const a=addrBook().find(x=>x.id===form.dir);if(!a)return '';const q=quienAtiende(a.provincia,a.municipio);return q?`${esc(addrTxt(a))}<br>Lo atiende: <b>${esc(q)}</b>.`:'Todavía no tenemos servicio en esa provincia.'}
 function newForm(){
  if(data.bloqueo){app.innerHTML='<h2>Hacer un pedido</h2>'+blkHTML(data.bloqueo,data.telefono);return}
  const arts=form.arts;
@@ -1572,14 +1577,16 @@ function addrBook(){
 const addrPrincipal=()=>{const l=addrBook(),id=(data.perfil||{}).dirPrincipal||'perfil';return (l.find(x=>x.id===id)||l[0]||{}).id||''};
 const addrTxt=d=>[d.calle&&'Calle '+String(d.calle).replace(/^calle\s+/i,''),d.numero&&'#'+d.numero,d.entre&&'entre '+String(d.entre).replace(/^entre\s+/i,''),d.reparto,d.municipio,d.provincia].filter(Boolean).join(', ');
 /* quién atiende una provincia: tu sucursal si la cubre, otra que la cubra, o la tienda */
-function atiendeObj(prov){
+function atiendeObj(prov,mun){
  const l=data.sucursalesDir||[],cubre=x=>(x.provincias||[]).includes(prov);
  const mia=data.sucursal&&data.sucursal.fija?l.find(x=>x.id===data.sucursal.id):null;
  if(mia&&cubre(mia))return mia;
+ const m=String(mun||'').trim().toLowerCase();
+ if(m){const z=l.find(x=>cubre(x)&&(x.zonas||[]).some(q=>q.provincia===prov&&String(q.municipio||'').trim().toLowerCase()===m));if(z)return z}
  return l.find(cubre)||null;
 }
-function quienAtiende(prov){
- const o=atiendeObj(prov);if(o)return o.nombre;
+function quienAtiende(prov,mun){
+ const o=atiendeObj(prov,mun);if(o)return o.nombre;
  const pr=data.provincias&&data.provincias.propias;if(pr&&pr.includes(prov))return (data.tienda&&data.tienda.nombre)||'la tienda';
  return '';
 }
@@ -1593,7 +1600,7 @@ function dirView(){
   <label for="df_provincia">Provincia</label><select id="df_provincia" data-df="provincia"><option value="">Elige la provincia</option>${provs.map(x=>`<option ${v.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
   <label for="df_municipio">Municipio</label>${muns?`<select id="df_municipio" data-df="municipio"><option value="">Elige el municipio</option>${muns.map(x=>`<option ${v.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="df_municipio" data-df="municipio" value="${esc(v.municipio||'')}" maxlength="60">`}
   ${fi('reparto','Reparto o barrio','Ej: Reparto Lenin','maxlength="60"')}${fi('calle','Calle','Ej: Calle Maceo','maxlength="80"')}${fi('entre','Entre qué calles (o esquina)','Ej: entre 5ta y 6ta','maxlength="120"')}${fi('numero','Número','Ej: 123, o 45-B','maxlength="20"')}${fi('cp','Código postal (opcional)','Ej: 80100','inputmode="numeric" maxlength="10"')}${fi('nota','Referencia (opcional)','Ej: portón verde','maxlength="160"')}
-  ${v.provincia?`<p class="note">Esta dirección la atiende: <b>${esc(quienAtiende(v.provincia)||'todavía no tenemos servicio ahí')}</b>.</p>`:''}
+  ${v.provincia?`<p class="note">Esta dirección la atiende: <b>${esc(quienAtiende(v.provincia,v.municipio)||'todavía no tenemos servicio ahí')}</b>.</p>`:''}
   <div class="actions" style="margin-top:12px"><button type="button" id="dfx">Cancelar</button><button class="pri" id="dfs">Guardar dirección</button></div></form>`;
   const rd=()=>app.querySelectorAll('[data-df]').forEach(e=>{DF[e.dataset.df]=e.value.trim?e.value.trim():e.value});
   $('#df_provincia').onchange=()=>{rd();DF.municipio='';dirView()};
@@ -1610,7 +1617,7 @@ function dirView(){
   return;
  }
  app.innerHTML=`<h2>Mis direcciones</h2><p class="muted">Guarda dónde quieres recibir tus pedidos. Al hacer un pedido eliges una, y la atiende la sucursal de esa provincia.</p>
- ${lista.map(d=>{const at=quienAtiende(d.provincia);return `<div class="card"><b>${esc(d.etiqueta)}</b>${d.id===pr?' <span class="chip">Principal</span>':''}<small style="display:block">${esc(d.receptor?d.receptor+' · ':'')}${esc(addrTxt(d))}</small><small style="display:block">${at?'La atiende: '+esc(at):'Todavía sin servicio en esta provincia'}</small>
+ ${lista.map(d=>{const at=quienAtiende(d.provincia,d.municipio);return `<div class="card"><b>${esc(d.etiqueta)}</b>${d.id===pr?' <span class="chip">Principal</span>':''}<small style="display:block">${esc(d.receptor?d.receptor+' · ':'')}${esc(addrTxt(d))}</small><small style="display:block">${at?'La atiende: '+esc(at):'Todavía sin servicio en esta provincia'}</small>
   <div class="actions" style="margin-top:8px">${d.id!==pr?`<button data-dp="${esc(d.id)}">Hacer principal</button>`:''}${d.base?`<a class="btn" href="#mis-datos">Editar</a>`:`<button data-de="${esc(d.id)}">Editar</button><button data-dx="${esc(d.id)}">Quitar</button>`}</div></div>`}).join('')||emptyBox('📍','Aún no tienes direcciones.','Completa «Mis datos» o añade una.',0,'')}
  ${extra.length<DIRK-0?'<button class="pri wide" id="dadd">+ Añadir dirección</button>':''}
  <small class="muted" style="display:block;margin:10px 0">Si cambias la dirección de un pedido que ya está en camino, avísanos por «Cuenta» y la tienda lo confirma.</small>
