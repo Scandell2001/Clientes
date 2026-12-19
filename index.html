@@ -63,6 +63,7 @@ a.item>div{min-width:0;overflow-wrap:anywhere}
 .row>:last-child{text-align:right;flex:none}
 .sep{border-top:1px solid var(--line);margin:8px 0}
 .note{background:var(--gold-soft);border:1px solid rgba(184,145,47,.25);border-radius:14px;padding:11px 13px;margin:0 0 11px}
+.note.warn{border-color:#c0392b;border-width:2px}
 .brc{margin:-6px 0 10px;font-size:14px}.brc summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600;color:var(--ink,#1b1a1f)}.brc div{padding:4px 0}
 .brh{display:flex;align-items:center;gap:12px;margin:-14px -16px 12px;padding:12px 16px;border-radius:18px 18px 0 0;color:#fff}.brh img{width:40px;height:40px;object-fit:contain;border-radius:10px;background:#fff}.brh b{display:block;font:700 17px Georgia,serif}.brh small{color:#fff;font-size:13px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{width:auto;flex:1 1 0;min-width:70px;padding:10px 6px;font-size:14px}.seg button.on{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--on);box-shadow:0 3px 0 var(--g3)}
@@ -292,6 +293,7 @@ const APP_NEWS=[
  {v:'2026-12-13.1',t:'Al hacer un pedido, cada artículo te pregunta si tiene especificaciones (talla, color, modelo…). Así no se nos pasa nada y tu pedido sale bien a la primera.',to:'nuevo'},
  {v:'2026-12-12.2',t:'En Pedidos verás la provincia y quién te atiende, con su teléfono. Tus facturas y formas de pago también muestran a quién avisar al pagar.',to:'pedidos'},
  {v:'2026-12-13.2',t:'Ahora la app se instala con el nombre y el logo de tu tienda. Si quieres ver el icono nuevo, borra el icono anterior y vuelve a instalarla desde el enlace que te mandó tu tienda.',to:'cuenta'},
+ {v:'2026-12-19.8',t:"Al registrarte, la dirección completa es obligatoria y te explicamos por qué: con ella te asignamos la sucursal de tu municipio y te llevamos tus pedidos.",to:'cuenta'},
  {v:'2026-12-19.7',t:"Las notificaciones de la app ahora muestran el iconito de la bolsita de Scandell's Store.",to:'cuenta'},
  {v:'2026-12-19.6',t:'Ahora puede haber varias sucursales en la misma provincia. Al registrarte o al pedir, te atiende la que tiene un punto de atención en tu municipio.',to:'sucursal'},
  {v:'2026-12-19.5',t:'Tu sucursal decide si muestra su dirección exacta. Si no la muestra, verás solo su municipio y su provincia, y puedes pedirle cómo llegar o coordinar la entrega con ella.',to:'sucursal'},
@@ -863,7 +865,7 @@ async function regView(step){
  }
  if(step===2){
   const provs=info.provincias||[],muns=CUBA[R.provincia]||null;
-  app.innerHTML=`${bar(2)}<h2>¿Dónde te llevamos tus pedidos?</h2><p class="muted">${(R.pais||'CU')!=='CU'?'Escribe la dirección <b>en Cuba</b> donde recibirán tus pedidos. Luego podrás guardar varias.':'Necesitamos tu dirección completa para llegar a tu puerta.'}</p><form id="rf" novalidate>
+  app.innerHTML=`${bar(2)}<h2>¿Dónde te llevamos tus pedidos?</h2><p class="muted">${(R.pais||'CU')!=='CU'?'Escribe la dirección <b>en Cuba</b> donde recibirán tus pedidos. Luego podrás guardar varias.':'Necesitamos tu dirección completa para llegar a tu puerta.'}</p><div class="note" id="r_oblig" role="note"><b>La dirección es obligatoria.</b> <span>Sin ella no podemos completar tu registro: con ella te asignamos la sucursal de tu municipio y te llevamos tus pedidos.</span></div><form id="rf" novalidate>
   <label for="r_provincia">Provincia</label><select id="r_provincia" data-r="provincia"><option value="">Elige tu provincia</option>${provs.map(x=>`<option ${R.provincia===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
   <label for="r_municipio">Municipio</label>${muns?`<select id="r_municipio" data-r="municipio"><option value="">Elige tu municipio</option>${muns.map(x=>`<option ${R.municipio===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="r_municipio" data-r="municipio" placeholder="Tu municipio" value="${esc(R.municipio||'')}">`}
   <div class="note" id="r_suc" hidden></div>
@@ -885,8 +887,9 @@ async function regView(step){
   if($('#r_municipio'))$('#r_municipio').addEventListener('change',()=>{keep();sugerida()});sugerida();
   $('#rprev').onclick=()=>{keep();regView(1)};
   $('#rf').onsubmit=e=>{e.preventDefault();keep();
-   if(!R.provincia)return say('Elige tu provincia.');if(!R.municipio)return say('Elige tu municipio.');if(!R.reparto)return say('Escribe tu reparto o barrio.');
-   if(!R.calle)return say('Escribe tu calle.');if(!R.entre)return say('Escribe entre qué calles queda tu casa, o la esquina.');if(!R.numero)return say('Escribe el número de tu casa.');regView(3)};
+   const falta=(k,m)=>{say(m);const e=$('#r_'+k);if(e){e.focus();e.scrollIntoView({block:'center'})}const q=$('#r_oblig');if(q)q.classList.add('warn')};
+   if(!R.provincia)return falta('provincia','Elige tu provincia.');if(!R.municipio)return falta('municipio','Elige tu municipio.');if(!R.reparto)return falta('reparto','Escribe tu reparto o barrio.');
+   if(!R.calle)return falta('calle','Escribe tu calle.');if(!R.entre)return falta('entre','Escribe entre qué calles queda tu casa, o la esquina.');if(!R.numero)return falta('numero','Escribe el número de tu casa.');regView(3)};
   return;
  }
  if(step===3){
